@@ -299,6 +299,20 @@ def _get_render_accounts() -> list:
                 accounts.append(acct)
     return accounts
 
+async def _trigger_render_deploy(render_id: str):
+    """Trigger a manual deploy on a Render service, trying all accounts."""
+    accounts = _get_render_accounts()
+    async with httpx.AsyncClient(timeout=30) as c:
+        for acct in accounts:
+            headers = _render_headers(acct["key"])
+            r = await c.post(f"{RENDER_API}/services/{render_id}/deploys",
+                             headers=headers, json={"clearCache": "do_not_clear"})
+            if r.status_code in (200, 201):
+                log.info("Deploy triggered on %s via account %s", render_id, acct["owner"][:12])
+                return r.json()
+            log.debug("Deploy trigger failed on account %s: %s", acct["owner"][:12], r.status_code)
+    log.warning("Could not trigger deploy for %s on any account", render_id)
+
 async def gh_create_repo(name: str) -> dict:
     async with httpx.AsyncClient(timeout=30) as c:
         r = await c.post(f"{GITHUB_API}/user/repos", headers=_gh_headers(),
@@ -543,15 +557,20 @@ async def api_site_publish(req: Request):
 
     render_id = ""
     render_url = ""
+    is_update = False
     if existing and existing["render_id"]:
         render_id = existing["render_id"]
         render_url = existing["render_url"] or ""
+        is_update = True
     else:
         repo_url = f"https://github.com/{repo_full}"
         svc = await render_create_site(repo_name, repo_url)
         svc_data = svc.get("service") or svc
         render_id = svc_data.get("id", "")
         render_url = f"https://{repo_name}.onrender.com"
+
+    if is_update and render_id:
+        await _trigger_render_deploy(render_id)
 
     conn.execute("""
         INSERT INTO sites (slug, cnpj, fbtoken, empresa_json, template, source, github_repo, render_id, render_url, html_content, updated_at)
