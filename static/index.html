@@ -304,10 +304,10 @@
                   <span class="text-xs text-yellow-400">Busque um CNPJ para publicar o site.</span>
                 </template>
                 <template x-if="slug">
-                  <span class="text-xs text-gray-500">→ <span class="text-brand-400 font-mono" x-text="`${location.origin}/site/${slug}`"></span></span>
+                  <span class="text-xs text-gray-500">→ <span class="text-brand-400 font-mono" x-text="`https://${slug}.onrender.com`"></span></span>
                 </template>
                 <template x-if="editMode && editOriginal.slug">
-                  <a :href="'/site/' + editOriginal.slug" target="_blank"
+                  <a :href="editOriginal.render_url || ('https://' + editOriginal.slug + '.onrender.com')" target="_blank"
                     class="text-xs text-blue-400 hover:underline flex items-center gap-1">Abrir site atual</a>
                 </template>
               </div>
@@ -345,7 +345,7 @@
                 </div>
                 <div class="bg-gray-800/50 rounded-lg p-3">
                   <span class="text-xs text-gray-500 block mb-1">URL final</span>
-                  <span class="text-brand-400 font-mono text-xs" x-text="slug ? location.origin + '/site/' + slug : '—'"></span>
+                  <span class="text-brand-400 font-mono text-xs" x-text="slug ? 'https://' + slug + '.onrender.com' : '—'"></span>
                 </div>
               </div>
             </div>
