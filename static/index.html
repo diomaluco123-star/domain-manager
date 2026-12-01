@@ -1306,13 +1306,23 @@ function domainManager() {
     },
 
     // -- Deploy config --
-    loadDeployConfig() {
+    async loadDeployConfig() {
       try {
         const cfg = JSON.parse(localStorage.getItem('deployConfig') || '{}')
         this.deployConfig = { render_key: cfg.render_key || '', render_owner: cfg.render_owner || '', github_pat: cfg.github_pat || '', github_user: cfg.github_user || '' }
         this.deployConfigured = !!(cfg.render_key && cfg.github_pat)
         if (cfg.render_key || cfg.github_pat) {
           fetch('/api/deploy/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(this.deployConfig) }).catch(() => {})
+        }
+      } catch {}
+      try {
+        const serverCfg = await fetch('/api/deploy/config').then(r => r.json())
+        if (serverCfg.configured) {
+          this.deployConfigured = true
+          if (serverCfg.github_user) this.deployConfig.github_user = serverCfg.github_user
+          if (!this.deployConfig.render_key) this.deployConfig.render_key = serverCfg.render_key || ''
+          if (!this.deployConfig.render_owner) this.deployConfig.render_owner = serverCfg.render_owner || ''
+          if (!this.deployConfig.github_pat) this.deployConfig.github_pat = serverCfg.github_pat || ''
         }
       } catch {}
     },
@@ -1342,10 +1352,6 @@ function domainManager() {
     async testDeployConfig() {
       this.apiMsg = null; this.busy = 'testDeploy'
       try {
-        await fetch('/api/deploy/config', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(this.deployConfig)
-        })
         const r = await fetch('/api/deploy/test').then(r => r.json())
         if (r.github_user) this.deployConfig.github_user = r.github_user
         this.deployConfigured = !!(r.github && r.render)
