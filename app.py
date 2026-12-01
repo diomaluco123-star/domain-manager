@@ -332,8 +332,10 @@ async def api_cnpj(cnpj: str):
 async def api_deploy_config_set(req: Request):
     global DEPLOY_CONFIG
     body = await req.json()
-    DEPLOY_CONFIG.update(body)
-    _save_config("deploy", body)
+    clean = {k: v for k, v in body.items() if v and "***" not in str(v)}
+    if clean:
+        DEPLOY_CONFIG.update(clean)
+        _save_config("deploy", clean)
     return {"ok": True}
 
 @app.get("/api/deploy/config")
