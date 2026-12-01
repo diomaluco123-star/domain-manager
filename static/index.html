@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Domain Manager</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Condensed:wght@300;400;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    [x-cloak] { display: none !important; }
+    .spin { animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .rfb-wrap {
+      background: #fff;
+      width: 17cm;
+      max-width: 100%;
+      margin: 0 auto;
+      padding: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #000;
+      line-height: 9pt;
+    }
+    .rfb-content-box {
+      border: .5pt solid windowtext;
+      padding: 5.65pt;
+    }
+    .rfb-header-table {
+      width: 100%;
+      margin-bottom: 12px;
+    }
+    .rfb-logo-cell {
+      width: 60px;
+      height: 60px;
+      vertical-align: middle;
+      text-align: left;
+    }
+    .rfb-logo {
+      width: 60px;
+      height: 60px;
+      display: block;
+      margin: auto;
+    }
+    .rfb-header-cell {
+      text-align: center;
+      font-weight: 700;
+    }
+    .rfb-header-title {
+      margin-top: 12px;
+      margin-bottom: 36px;
+    }
+    .rfb-header-subtitle {
+      margin-bottom: 12px;
+      font-size: medium;
+    }
+    .rfb-empty-col {
+      vertical-align: middle;
+      text-align: left;
+      width: 60px;
+      height: 60px;
+    }
+    .rfb-info-table {
+      width: 100%;
+      border-collapse: collapse;
+      line-height: normal;
+      margin-bottom: 12px;
+    }
+    .rfb-info-table.table-last {
+      margin-bottom: 0;
+    }
+    .rfb-info-row {
+      vertical-align: top;
+    }
+    .rfb-section {
+      border: .5pt solid windowtext;
+      padding: 0 0 3.5pt 3.5pt;
+    }
+    .rfb-section-title {
+      font-size: 6pt;
+    }
+    .rfb-section-data {
+      font-size: 8pt;
+      font-weight: 700;
+    }
+    .min-height-20 {
+      min-height: 19px;
+    }
+    .rfb-section-data.data-big {
+      min-height: 19.5px;
+    }
+    .rfb-section-centered {
+      text-align: center;
+      font-weight: 700;
+      border: .5pt solid windowtext;
+      padding: 1.5px 0 3.5pt 3.5pt;
+      vertical-align: middle;
+    }
+    .rfb-section-centered-title {
+      font-size: 10pt;
+      font-weight: 700;
+    }
+    .rfb-section-no-border-v {
+      border-left: .5pt solid windowtext;
+      border-right: .5pt solid windowtext;
+      border-top: none !important;
+      padding: 1.5px 0 3.5pt 3.5pt;
+    }
+    .rfb-qr-barcode-row {
+      vertical-align: middle;
+    }
+    .rfb-qr-barcode-row .rfb-section {
+      vertical-align: top;
+    }
+    .rfb-qr-barcode-row .rfb-section-title {
+      margin-bottom: 6px;
+    }
+    .rfb-media-center {
+      min-height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .rfb-texto-dispensa {
+      width: 17cm;
+      max-width: 100%;
+      font-family: Arial, Helvetica, sans-serif;
+      text-align: justify;
+      font-size: x-small;
+      line-height: normal;
+      font-style: italic;
+      margin-bottom: 11px;
+      margin-top: 1px;
+    }
+    .rfb-texto-final {
+      width: 17cm;
+      max-width: 100%;
+      line-height: normal;
+      font-family: Arial, Helvetica, sans-serif;
+      text-align: justify;
+      font-size: small;
+      margin-bottom: 23px;
+    }
+    .rfb-texto-final-table {
+      width: 17cm;
+      max-width: 100%;
+      line-height: normal;
+      font-family: Arial, Helvetica, sans-serif;
+      text-align: justify;
+      font-size: small;
+      border: 0;
+    }
+    @media (max-width: 768px) {
+      .rfb-wrap { min-width: 17cm; }
+      .rfb-texto-dispensa, .rfb-texto-final { width: 100%; font-size: .85rem; }
+      .rfb-content-box, .rfb-section, .rfb-section-centered { border: 1px solid #222 !important; }
+      .rfb-section-no-border-v { border-left: 1px solid #222 !important; border-right: 1px solid #222 !important; border-top: none !important; }
+    }
+  </style>
+  <script>
+    tailwind.config = {
+      theme: { extend: { colors: {
+        brand: { 50:'#f0fdf4', 100:'#dcfce7', 200:'#bbf7d0', 500:'#22c55e', 600:'#16a34a', 700:'#15803d', 800:'#166534', 900:'#14532d', 950:'#052e16' }
+      }}}
+    }
+  </script>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+
+<div x-data="domainManager()" x-cloak class="flex min-h-screen">
+
+  <!-- Sidebar -->
+  <aside class="w-56 shrink-0 bg-gray-900 border-r border-gray-800 p-4 flex flex-col gap-4 fixed top-0 left-0 h-full z-30">
+    <div class="flex items-center gap-3 mb-2">
+      <div class="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center text-white font-bold text-base">D</div>
+      <div>
+        <h1 class="text-sm font-bold text-white leading-tight">Domain Manager</h1>
+        <p class="text-[10px] text-gray-500">Render + CNPJ</p>
+      </div>
+    </div>
+    <nav class="flex flex-col gap-1.5">
+      <template x-for="t in [{id:'gerar',label:'Gerar Site',icon:'+'},{id:'meus',label:'Meus Sites',icon:'▦'},{id:'apis',label:'Config Deploy',icon:'⚙'},{id:'consultas',label:'Consultas CNPJ',icon:'📄'},{id:'sms',label:'SMS',icon:'💬'}]">
+        <button @click="tab=t.id" :class="tab===t.id ? 'bg-brand-600 text-white' : 'bg-gray-800/60 text-gray-400 hover:bg-gray-700 hover:text-gray-200'"
+          class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold flex items-center gap-2.5 transition">
+          <span x-text="t.icon" class="text-base w-5 text-center"></span> <span x-text="t.label"></span>
+        </button>
+      </template>
+    </nav>
+  </aside>
+
+  <!-- Main content -->
+  <main class="ml-56 flex-1 px-6 py-6 max-w-6xl">
+
+  <!-- ======== TAB: GERAR SITE ======== -->
+  <div x-show="tab==='gerar'" x-transition>
+
+    <!-- Edit mode banner -->
+    <template x-if="editMode">
+      <div class="bg-blue-900/30 border border-blue-700 rounded-xl p-3 mb-4 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-blue-400 text-sm font-bold">Editando:</span>
+          <span class="text-sm font-mono text-blue-300" x-text="editOriginal.slug"></span>
+        </div>
+        <button @click="cancelEdit()" class="text-xs bg-gray-800 hover:bg-gray-700 px-3 py-1.5 rounded-lg text-gray-300">Cancelar edição</button>
+      </div>
+    </template>
+
+    <!-- Step 1: CNPJ -->
+    <div class="bg-gray-900 border-2 border-brand-700/40 rounded-2xl p-5 mb-5">
+      <div class="flex items-center gap-2 mb-3">
+        <span class="w-6 h-6 rounded-full bg-brand-600 text-black font-bold text-xs flex items-center justify-center">1</span>
+        <h3 class="font-bold text-sm">Consultar CNPJ</h3>
+      </div>
+      <div class="flex gap-2">
+        <input x-model="cnpj" @keydown.enter="buscarCnpj()" placeholder="00.000.000/0000-00"
+          class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500">
+        <button @click="buscarCnpj()" :disabled="busy==='search'" class="bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white px-5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2">
+          <span x-show="busy==='search'" class="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full spin"></span>
+          <span x-text="busy==='search' ? 'Buscando…' : 'Buscar'"></span>
+        </button>
+      </div>
+      <p class="text-xs text-gray-500 mt-2">Preenche razão social, endereço, telefone etc. Você edita o que quiser.</p>
+    </div>
+
+    <!-- Message -->
+    <template x-if="msg">
+      <div :class="msg.ok ? 'bg-green-900/40 border-green-700 text-green-300' : 'bg-red-900/40 border-red-700 text-red-300'"
+        class="border rounded-lg p-3 text-sm mb-4 font-medium" x-text="msg.text"></div>
+    </template>
+
+    <!-- Step 2: Fields -->
+    <template x-if="loaded">
+      <div>
+        <div class="flex gap-5 flex-col xl:flex-row">
+          <!-- Left column: form -->
+          <div class="flex-1 min-w-0">
+
+            <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5 mb-5">
+              <div class="flex items-center gap-2 mb-4">
+                <span class="w-6 h-6 rounded-full bg-brand-600 text-black font-bold text-xs flex items-center justify-center">2</span>
+                <h3 class="font-bold text-sm">Dados da empresa <span class="font-normal text-gray-500">(tudo editável)</span></h3>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <template x-for="f in fieldMeta" :key="f.key">
+                  <label :class="f.full ? 'sm:col-span-2' : ''" class="text-sm">
+                    <span class="block text-xs font-semibold text-gray-500 mb-1" x-text="f.label"></span>
+                    <template x-if="f.key === 'telefone'">
+                      <input :value="fmtPhone(fields.telefone)" @input="fields.telefone = $event.target.value.replace(/\D/g,'')" @blur="$event.target.value = fmtPhone(fields.telefone)"
+                        placeholder="(XX) XXXXX-XXXX" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500">
+                    </template>
+                    <template x-if="f.key !== 'telefone'">
+                      <input x-model="fields[f.key]" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500">
+                    </template>
+                  </label>
+                </template>
+              </div>
+            </div>
+
+            <!-- Step 3: Publish -->
+            <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5 mb-5">
+              <div class="flex items-center gap-2 mb-4">
+                <span class="w-6 h-6 rounded-full bg-brand-600 text-black font-bold text-xs flex items-center justify-center">3</span>
+                <h3 class="font-bold text-sm">Publicar</h3>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                <!-- Template -->
+                <label class="text-sm">
+                  <span class="block text-xs font-semibold text-gray-500 mb-1">Template</span>
+                  <select x-model="template" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm">
+                    <option value="professional">Professional (claro)</option>
+                    <option value="classic">Classic (escuro)</option>
+                  </select>
+                </label>
+
+                <!-- Slug -->
+                <label class="text-sm">
+                  <span class="block text-xs font-semibold text-gray-500 mb-1">Nome do site (slug)</span>
+                  <input x-model="slug" :disabled="editMode" :class="editMode ? 'opacity-60 cursor-not-allowed' : ''"
+                    class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:border-brand-500">
+                </label>
+              </div>
+
+              <!-- Metatag Facebook — prominent -->
+              <div class="bg-blue-950/40 border-2 border-blue-600/50 rounded-xl p-4 mb-4">
+                <div class="flex items-center gap-2 mb-2">
+                  <span class="text-blue-400 font-bold text-xs uppercase tracking-wide">Facebook Domain Verification</span>
+                </div>
+                <input x-model="metatag" placeholder='content="abc123..." ou cole a metatag inteira'
+                  class="w-full bg-gray-800 border border-blue-700/40 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500 placeholder:text-gray-600">
+                <p class="text-[11px] text-gray-500 mt-1.5">Cole o valor <span class="text-blue-400 font-mono">content="..."</span> da metatag de verificação do Facebook Business.</p>
+              </div>
+
+              <div class="flex items-center gap-3 flex-wrap">
+                <button @click="publicar()" :disabled="busy==='publish' || !deployConfigured"
+                  class="bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white px-6 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2">
+                  <span x-show="busy==='publish'" class="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full spin"></span>
+                  <span x-text="busy==='publish' ? 'Publicando…' : (editMode ? 'Atualizar Site' : 'Publicar Site')"></span>
+                </button>
+                <template x-if="!deployConfigured">
+                  <span class="text-xs text-yellow-400">Configure Render + GitHub na aba Config Deploy.</span>
+                </template>
+                <template x-if="slug && deployConfigured">
+                  <span class="text-xs text-gray-500">→ <span class="text-brand-400 font-mono" x-text="`${slug}.onrender.com`"></span></span>
+                </template>
+                <template x-if="editMode && editOriginal.render_url">
+                  <a :href="editOriginal.render_url" target="_blank"
+                    class="text-xs text-blue-400 hover:underline flex items-center gap-1">Abrir site atual</a>
+                </template>
+              </div>
+            </div>
+
+            <!-- Result -->
+            <template x-if="result">
+              <div class="bg-brand-950 border-2 border-brand-700 rounded-2xl p-5 mb-5">
+                <h3 class="font-bold text-brand-300 mb-2" x-text="editMode ? 'Site atualizado!' : 'Site publicado!'"></h3>
+                <div class="flex items-center gap-3 flex-wrap">
+                  <a :href="result.url" target="_blank" class="text-brand-400 hover:underline text-sm font-mono" x-text="result.url"></a>
+                  <a :href="result.url" target="_blank" class="bg-brand-700 hover:bg-brand-600 text-white text-xs px-3 py-1.5 rounded-lg font-semibold">Abrir Site</a>
+                </div>
+                <div class="flex items-center gap-2 mt-2">
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-blue-900/50 text-blue-300 font-semibold">Render</span>
+                  <span x-show="result.github_repo" class="text-xs px-2 py-0.5 rounded-full bg-gray-700 text-gray-300 font-semibold" x-text="'GitHub: ' + result.github_repo"></span>
+                  <span x-show="result.token" class="text-xs px-2 py-0.5 rounded-full bg-blue-900/50 text-blue-300 font-semibold">Metatag FB</span>
+                </div>
+                <p class="text-xs text-gray-500 mt-2">O deploy no Render pode levar alguns minutos para ficar online.</p>
+                <button @click="novoSite()" class="mt-3 bg-gray-800 hover:bg-gray-700 text-sm px-4 py-2 rounded-lg font-medium">+ Criar outro</button>
+              </div>
+            </template>
+
+          </div>
+
+          <!-- Right column: Info -->
+          <div class="xl:w-[360px] shrink-0">
+            <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5 sticky top-6">
+              <h3 class="text-xs font-bold uppercase text-gray-400 tracking-wide mb-3">Deploy info</h3>
+              <div class="space-y-3 text-sm">
+                <div class="bg-gray-800/50 rounded-lg p-3">
+                  <span class="text-xs text-gray-500 block mb-1">Fluxo de publicação</span>
+                  <div class="text-xs text-gray-300 space-y-1">
+                    <p>1. Gera HTML institucional</p>
+                    <p>2. Cria repo no GitHub</p>
+                    <p>3. Push do index.html</p>
+                    <p>4. Cria Static Site no Render</p>
+                    <p>5. Auto-deploy via GitHub</p>
+                  </div>
+                </div>
+                <div class="bg-gray-800/50 rounded-lg p-3">
+                  <span class="text-xs text-gray-500 block mb-1">URL final</span>
+                  <span class="text-brand-400 font-mono text-xs" x-text="slug ? slug + '.onrender.com' : '—'"></span>
+                </div>
+                <template x-if="!deployConfigured">
+                  <div class="bg-yellow-900/30 border border-yellow-700/50 rounded-lg p-3">
+                    <p class="text-xs text-yellow-300">Configure Render API Key e GitHub PAT na aba <button @click="tab='apis'" class="underline font-bold">Config Deploy</button>.</p>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </template>
+  </div>
+
+  <!-- ======== TAB: MEUS SITES ======== -->
+  <div x-show="tab==='meus'" x-transition>
+    <div class="flex items-center gap-3 mb-4 flex-wrap">
+      <input x-model="searchSites" placeholder="Buscar por nome, CNPJ, domínio…"
+        class="flex-1 min-w-[200px] bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500">
+      <button @click="loadSites()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-sm px-4 py-2 rounded-lg font-medium flex items-center gap-2">
+        ↻ Atualizar
+      </button>
+    </div>
+
+    <template x-if="sitesLoading">
+      <div class="bg-gray-900 rounded-xl p-6 text-center text-gray-500 text-sm">Carregando sites…</div>
+    </template>
+
+    <template x-if="!sitesLoading && filteredSites.length === 0">
+      <div class="bg-gray-900 rounded-xl p-10 text-center">
+        <p class="text-gray-500 text-sm">Nenhum site por aqui ainda.</p>
+      </div>
+    </template>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <template x-for="s in filteredSites" :key="s.slug">
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 hover:border-gray-700 transition">
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <div class="min-w-0">
+              <h4 class="font-bold text-sm truncate text-white" x-text="s.razao_social || s.slug"></h4>
+              <span class="text-xs text-gray-500 font-mono" x-text="s.slug"></span>
+            </div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-900/40 text-brand-300 shrink-0">Render</span>
+          </div>
+          <div class="flex items-center gap-2 mb-3">
+            <a :href="s.url" target="_blank" class="text-sm text-blue-400 hover:underline flex items-center gap-1 truncate" x-show="s.url">
+              <span x-text="s.url"></span>
+            </a>
+            <a :href="s.url" target="_blank" x-show="s.url" class="shrink-0 bg-brand-700 hover:bg-brand-600 text-white text-[10px] px-2 py-1 rounded font-semibold">Abrir</a>
+          </div>
+          <div class="space-y-1 text-xs mb-3">
+            <div class="flex gap-1"><span class="text-gray-500 uppercase w-16 shrink-0">CNPJ:</span><span class="font-semibold" x-text="fmtCnpj(s.cnpj)"></span></div>
+            <div class="flex gap-1"><span class="text-gray-500 uppercase w-16 shrink-0">Email:</span><span x-text="s.email || '—'"></span></div>
+            <div class="flex gap-1"><span class="text-gray-500 uppercase w-16 shrink-0">Tel:</span><span x-text="fmtPhone(s.telefone) || '—'"></span></div>
+            <div class="flex gap-1"><span class="text-gray-500 uppercase w-16 shrink-0">Cidade:</span><span x-text="[s.cidade, s.uf].filter(Boolean).join(' - ') || '—'"></span></div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-gray-800">
+            <span class="text-[11px] text-gray-500" x-text="fmtDate(s.updated_at)"></span>
+            <div class="flex items-center gap-2">
+              <button @click="editSite(s)" class="bg-brand-600 hover:bg-brand-700 text-white text-xs px-3 py-1.5 rounded-lg font-semibold">Editar</button>
+              <template x-if="confirmDel === s.slug">
+                <div class="flex gap-1">
+                  <button @click="deleteSite(s)" class="text-xs font-bold text-red-400 hover:underline">Sim</button>
+                  <button @click="confirmDel=null" class="text-xs text-gray-500 hover:underline">não</button>
+                </div>
+              </template>
+              <template x-if="confirmDel !== s.slug">
+                <button @click="confirmDel=s.slug" class="text-gray-500 hover:text-red-400 p-1 rounded">🗑</button>
+              </template>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+
+  <!-- ======== TAB: CONSULTAS CNPJ ======== -->
+  <div x-show="tab==='consultas'" x-transition>
+
+    <!-- Token Config -->
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl p-4 mb-5">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-sm flex items-center gap-2">Token Info Simples
+          <span x-show="isTokenSet" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-900/50 text-green-300">Configurado</span>
+          <span x-show="!isTokenSet" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-900/50 text-red-300">Nao configurado</span>
+        </h3>
+        <button @click="showTokenInput=!showTokenInput" class="text-xs text-gray-500 hover:text-gray-300" x-text="showTokenInput ? 'Fechar' : 'Alterar'"></button>
+      </div>
+      <div x-show="showTokenInput" x-transition class="flex gap-2">
+        <input x-model="isToken" type="password" placeholder="infspls_xxx..."
+          class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:border-brand-500">
+        <button @click="salvarToken()" class="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-lg text-sm font-semibold">Salvar</button>
+      </div>
+    </div>
+
+    <!-- CNPJ Input -->
+    <div class="bg-gray-900 border-2 border-brand-700/40 rounded-2xl p-5 mb-5">
+      <div class="flex items-center gap-2 mb-3">
+        <span class="w-6 h-6 rounded-full bg-brand-600 text-black font-bold text-xs flex items-center justify-center">1</span>
+        <h3 class="font-bold text-sm">Consultar CNPJ (Receita Federal)</h3>
+      </div>
+      <div class="flex gap-2">
+        <input x-model="isCnpj" @keydown.enter="consultarIS()" @input="maskCnpjIS()" maxlength="18"
+          placeholder="00.000.000/0000-00"
+          class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500">
+        <button @click="consultarIS()" :disabled="isBusy"
+          class="bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white px-5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2">
+          <span x-show="isBusy" class="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full spin"></span>
+          <span x-text="isBusy ? 'Consultando...' : 'Consultar'"></span>
+        </button>
+      </div>
+      <template x-if="isErro">
+        <div class="bg-red-900/40 border border-red-700 rounded-lg p-3 text-sm mt-3 text-red-300" x-text="isErro"></div>
+      </template>
+    </div>
+
+    <!-- Resultado -->
+    <template x-if="isDados">
+      <div>
+        <div class="mb-3">
+          <h3 class="font-bold text-sm text-gray-400 uppercase tracking-wide mb-3">Comprovante de Inscri&#231;&#227;o e de Situa&#231;&#227;o Cadastral</h3>
+          <div class="bg-gray-800/50 border border-gray-700 rounded-xl p-3 flex flex-wrap items-end gap-3">
+            <label class="flex-1 min-w-[180px]">
+              <span class="block text-[10px] font-semibold text-gray-500 uppercase mb-1">E-mail (editável)</span>
+              <input x-model="isDados.email" placeholder="email@exemplo.com"
+                class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-brand-500">
+            </label>
+            <label class="flex-1 min-w-[180px]">
+              <span class="block text-[10px] font-semibold text-gray-500 uppercase mb-1">Telefone (editável)</span>
+              <input x-model="isDados.telefone" placeholder="(00) 00000-0000"
+                class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-brand-500">
+            </label>
+            <button @click="baixarPdfIS()" class="bg-brand-600 hover:bg-brand-700 text-white px-5 py-2 rounded-lg text-sm font-bold whitespace-nowrap">
+              Baixar PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- Comprovante IDENTICO ao formato oficial da Receita Federal -->
+        <div style="padding:16px 0; overflow-x:auto;">
+          <div class="rfb-wrap" x-ref="rfbDoc">
+            <div class="rfb-content-box">
+              <!-- Header: tabela 3 colunas (brasao | titulos | vazio) -->
+              <table class="rfb-header-table"><tr>
+                <td class="rfb-logo-cell"><img src="/static/brasao.png" alt="Bras&#227;o" class="rfb-logo"></td>
+                <td class="rfb-header-cell">
+                  <div class="rfb-header-title">REP&#218;BLICA FEDERATIVA DO BRASIL</div>
+                  <div class="rfb-header-subtitle">CADASTRO NACIONAL DA PESSOA JUR&#205;DICA</div>
+                </td>
+                <td class="rfb-empty-col"></td>
+              </tr></table>
+
+              <!-- Row 1: NUMERO DE INSCRICAO | COMPROVANTE... | DATA DE INSCRICAO -->
+              <table class="rfb-info-table"><tr class="rfb-info-row">
+                <td width="24%" class="rfb-section">
+                  <div class="rfb-section-title">N&#218;MERO DE INSCRI&#199;&#195;O</div>
+                  <div class="rfb-section-data" x-text="isV('cnpj')"></div>
+                  <div class="rfb-section-data" x-text="isV('matriz_filial')"></div>
+                </td>
+                <td width="52%" class="rfb-section-centered">
+                  <div class="rfb-section-centered-title" style="margin-top:-1px">COMPROVANTE DE INSCRI&#199;&#195;O E DE SITUA&#199;&#195;O CADASTRAL</div>
+                </td>
+                <td width="24%" class="rfb-section">
+                  <div class="rfb-section-title">DATA DE INSCRI&#199;&#195;O NO CNPJ</div>
+                  <div class="rfb-section-data" x-text="isV('inscricao_data') !== '—' ? isV('inscricao_data') : isV('abertura_data')"></div>
+                </td>
+              </tr></table>
+
+              <!-- Row 2: NOME EMPRESARIAL | DATA DE CONSTITUICAO -->
+              <table class="rfb-info-table"><tr class="rfb-info-row">
+                <td width="76%" class="rfb-section">
+                  <div class="rfb-section-title">NOME EMPRESARIAL</div>
+                  <div class="rfb-section-data" x-text="isV('razao_social')"></div>
+                </td>
+                <td width="24%" class="rfb-section">
+                  <div class="rfb-section-title">DATA DE CONSTITUI&#199;&#195;O</div>
+                  <div class="rfb-section-data" x-text="isV('constituicao_data') !== '—' ? isV('constituicao_data') : isV('abertura_data')"></div>
+                </td>
+              </tr></table>
+
+              <!-- Row 3: TITULO DO ESTABELECIMENTO | PORTE -->
+              <table class="rfb-info-table"><tr class="rfb-info-row">
+                <td width="88%" class="rfb-section">
+                  <div class="rfb-section-title">T&#205;TULO DO ESTABELECIMENTO (NOME DE FANTASIA)</div>
+                  <div class="rfb-section-data" x-text="isV('nome_fantasia')"></div>
+                </td>
+                <td width="2%" class="rfb-section-no-border-v"></td>
+                <td width="10%" class="rfb-section">
+                  <div class="rfb-section-title">PORTE</div>
+                  <div class="rfb-section-data" x-text="isV('porte')"></div>
+                </td>
+              </tr></table>
+
+              <!-- Row 4: ATIVIDADE ECONOMICA PRINCIPAL -->
+              <table class="rfb-info-table"><tr class="rfb-info-row">
+                <td width="100%" class="rfb-section">
+                  <div class="rfb-section-title">C&#211;DIGO E DESCRI&#199;&#195;O DA ATIVIDADE ECON&#212;MICA PRINCIPAL (*)</div>
+                  <div class="rfb-section-data" x-text="isV('atividade_economica')"></div>
+                </td>
+              </tr></table>
+
+              <!-- Row 5: ATIVIDADES ECONOMICAS SECUNDARIAS -->
+              <table class="rfb-info-table"><tr class="rfb-info-row">
+                <td width="100%" class="rfb-section">
+                  <div class="rfb-section-title">C&#211;DIGO E DESCRI&#199;&#195;O DAS ATIVIDADES ECON&#212;MICAS SECUND&#193;RIAS (*)</div>
+                  <div class="rfb-section-data" style="white-space:pre-line;" x-text="isSecundarias()"></div>
+                </td>
+              </tr></table>
+
+              <!-- Row 6: NATUREZA JURIDICA -->
+              <table class="rfb-info-table"><tr class="rfb-info-row">
+                <td width="100%" class="rfb-section">
+                  <div class="rfb-section-title">C&#211;DIGO E DESCRI&#199;&#195;O DA NATUREZA JUR&#205;DICA</div>
+                  <div class="rfb-section-data" x-text="isV('natureza_juridica')"></div>
+                </td>
+              </tr></table>
+
+              <!-- Row 7: LOGRADOURO | NUMERO | COMPLEMENTO -->
+              <table class="rfb-info-table"><tr class="rfb-info-row">
+                <td width="50%" class="rfb-section">
+                  <div class="rfb-section-title">LOGRADOURO</div>
+                  <div class="rfb-section-data" x-text="isV('endereco_logradouro')"></div>
+                </td>
+                <td width="2%" class="rfb-section-no-border-v"></td>
+                <td width="10%" class="rfb-section">
+                  <div class="rfb-section-title">N&#218;MERO</div>
+                  <div class="rfb-section-data" x-text="isV('endereco_numero')"></div>
+                </td>
+                <td width="2%" class="rfb-section-no-border-v"></td>
+                <td width="36%" class="rfb-section">
+                  <div class="rfb-section-title">COMPLEMENTO</div>
+                  <div class="rfb-section-data" x-text="isV('endereco_complemento')"></div>
+                </td>
+              </tr></table>
+
+              <!-- Row 8: CEP | BAIRRO | MUNICIPIO | UF -->
+              <table class="rfb-info-table"><tr class="rfb-info-row">
+                <td width="18%" class="rfb-section">
+                  <div class="rfb-section-title">CEP</div>
+                  <div class="rfb-section-data" x-text="isV('endereco_cep')"></div>
+                </td>
+                <td width="2%" class="rfb-section-no-border-v"></td>
+                <td width="30%" class="rfb-section">
+                  <div class="rfb-section-title">BAIRRO/DISTRITO</div>
+                  <div class="rfb-section-data" x-text="isV('endereco_bairro')"></div>
+                </td>
+                <td width="2%" class="rfb-section-no-border-v"></td>
+                <td width="38%" class="rfb-section">
+                  <div class="rfb-section-title">MUNIC&#205;PIO</div>
+                  <div class="rfb-section-data" x-text="isV('endereco_municipio')"></div>
+                </td>
+                <td width="2%" class="rfb-section-no-border-v"></td>
+                <td width="10%" class="rfb-section">
+                  <div class="rfb-section-title">UF</div>
+                  <div class="rfb-section-data" x-text="isV('endereco_uf')"></div>
+                </td>
+              </tr></table>
+
+              <!-- Row 9: ENDERE&#199;O ELETR&#212;NICO | TELEFONE -->
+              <table class="rfb-info-table"><tr class="rfb-info-row">
+                <td width="50%" class="rfb-section">
+                  <div class="rfb-section-title">ENDERE&#199;O ELETR&#212;NICO</div>
+                  <div class="rfb-section-data" x-text="isV('email')"></div>
+                </td>
+                <td width="2%" class="rfb-section-no-border-v"></td>
+                <td width="48%" class="rfb-section">
+                  <div class="rfb-section-title">TELEFONE</div>
+                  <div class="rfb-section-data" x-text="isV('telefone')"></div>
+                </td>
+              </tr></table>
+
+              <!-- Row 10: ENTE FEDERATIVO RESPONSAVEL -->
+              <table class="rfb-info-table"><tr class="rfb-info-row">
+                <td width="100%" class="rfb-section">
+                  <div class="rfb-section-title">ENTE FEDERATIVO RESPONS&#193;VEL (EFR)</div>
+                  <div class="rfb-section-data" x-text="isV('efr')"></div>
+                </td>
+              </tr></table>
+
+              <!-- Row 11: SITUA&#199;&#195;O CADASTRAL | DATA -->
+              <table class="rfb-info-table"><tr class="rfb-info-row">
+                <td width="64%" class="rfb-section" style="padding-bottom:3pt">
+                  <div class="rfb-section-title">SITUA&#199;&#195;O CADASTRAL</div>
+                  <div class="rfb-section-data" x-text="isV('situacao_cadastral')"></div>
+                </td>
+                <td width="2%" class="rfb-section-no-border-v" style="padding-bottom:3pt"></td>
+                <td width="24%" class="rfb-section" style="padding-bottom:3pt">
+                  <div class="rfb-section-title">DATA DA SITUA&#199;&#195;O CADASTRAL</div>
+                  <div class="rfb-section-data" x-text="isV('situacao_cadastral_data')"></div>
+                </td>
+              </tr></table>
+
+              <!-- Row 12: MOTIVO -->
+              <table class="rfb-info-table"><tr class="rfb-info-row">
+                <td width="100%" class="rfb-section">
+                  <div class="rfb-section-title">MOTIVO DE SITUA&#199;&#195;O CADASTRAL</div>
+                  <div class="rfb-section-data data-big" x-text="isV('situacao_cadastral_observacoes')"></div>
+                </td>
+              </tr></table>
+
+              <!-- Row 13: SITUA&#199;&#195;O ESPECIAL | DATA -->
+              <table class="rfb-info-table"><tr class="rfb-info-row">
+                <td width="64%" class="rfb-section">
+                  <div class="rfb-section-title">SITUA&#199;&#195;O ESPECIAL</div>
+                  <div class="rfb-section-data" x-text="isV('situacao_especial')"></div>
+                </td>
+                <td width="2%" class="rfb-section-no-border-v"></td>
+                <td width="24%" class="rfb-section">
+                  <div class="rfb-section-title">DATA DA SITUA&#199;&#195;O ESPECIAL</div>
+                  <div class="rfb-section-data" x-text="isV('situacao_especial_data')"></div>
+                </td>
+              </tr></table>
+
+              <!-- Row 14: QR CODE | C&#211;DIGO DE BARRAS -->
+              <table class="rfb-info-table table-last"><tr class="rfb-info-row rfb-qr-barcode-row">
+                <td width="28%" class="rfb-section">
+                  <div class="rfb-section-title">C&#211;DIGO QR</div>
+                  <div class="rfb-media-center" x-ref="rfbQr"></div>
+                </td>
+                <td width="2%" class="rfb-section-no-border-v"></td>
+                <td width="70%" class="rfb-section">
+                  <div class="rfb-section-title">C&#211;DIGO DE BARRAS</div>
+                  <div class="rfb-media-center"><svg x-ref="rfbBarcode"></svg></div>
+                </td>
+              </tr></table>
+            </div>
+
+            <!-- Disclaimer -->
+            <p class="rfb-texto-dispensa">(*) A dispensa de alvar&#225;s e licen&#231;as &#233; direito do empreendedor que atende aos requisitos constantes na Resolu&#231;&#227;o CGSIM n&#186; 51, de 11 de junho de 2019, ou da legisla&#231;&#227;o pr&#243;pria encaminhada ao CGSIM pelos entes federativos, n&#227;o tendo a Receita Federal qualquer responsabilidade quanto &#224;s atividades dispensadas.</p>
+            <!-- Footer -->
+            <p class="rfb-texto-final" style="margin-bottom:8px;margin-top:28px;" x-text="'Aprovado pela Instrução Normativa RFB nº 2.119, de 06 de dezembro de 2022.'"></p>
+            <table class="rfb-texto-final-table" border="0" cellspacing="0"><tr>
+              <td align="left"><p>Emitido no dia <b x-text="new Date().toLocaleDateString('pt-BR')"></b> &#224;s <b x-text="new Date().toLocaleTimeString('pt-BR')"></b> (data e hora de Bras&#237;lia).</p></td>
+              <td align="right"><p>P&#225;gina: <b>1/1</b></p></td>
+            </tr></table>
+          </div>
+        </div>
+
+      </div>
+    </template>
+
+    <!-- Historico -->
+    <template x-if="isHistorico.length">
+      <div class="mt-6">
+        <h3 class="font-bold text-xs text-gray-500 uppercase tracking-wide mb-3">Consultas recentes</h3>
+        <div class="space-y-2">
+          <template x-for="h in isHistorico" :key="h.digits">
+            <div class="bg-gray-900 border border-gray-800 rounded-xl p-3 flex items-center justify-between hover:border-gray-700 transition cursor-pointer"
+              @click="isCnpj=h.cnpjFmt; consultarIS()">
+              <div class="min-w-0">
+                <div class="font-semibold text-white text-sm" x-text="h.cnpjFmt"></div>
+                <div class="text-xs text-gray-500 truncate" x-text="h.razao"></div>
+              </div>
+              <button @click.stop="baixarPdfHistorico(h.digits)"
+                class="shrink-0 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-xs px-3 py-1.5 rounded-lg text-gray-300 font-semibold">PDF</button>
+            </div>
+          </template>
+        </div>
+      </div>
+    </template>
+  </div>
+
+  <!-- ======== TAB: CONFIG DEPLOY ======== -->
+  <div x-show="tab==='apis'" x-transition>
+
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5 mb-5">
+      <h3 class="font-bold text-sm mb-4">Configuração de Deploy (Render + GitHub)</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+        <label class="text-sm">
+          <span class="block text-xs font-semibold text-gray-500 mb-1">Render API Key</span>
+          <input x-model="deployConfig.render_key" type="password" placeholder="rnd_..."
+            class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:border-brand-500">
+        </label>
+        <label class="text-sm">
+          <span class="block text-xs font-semibold text-gray-500 mb-1">Render Owner ID</span>
+          <input x-model="deployConfig.render_owner" placeholder="tea-..."
+            class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:border-brand-500">
+        </label>
+        <label class="text-sm">
+          <span class="block text-xs font-semibold text-gray-500 mb-1">GitHub Personal Access Token</span>
+          <input x-model="deployConfig.github_pat" type="password" placeholder="github_pat_..."
+            class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:border-brand-500">
+        </label>
+        <label class="text-sm">
+          <span class="block text-xs font-semibold text-gray-500 mb-1">GitHub User (auto-detectado)</span>
+          <input x-model="deployConfig.github_user" disabled
+            class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm font-mono opacity-60">
+        </label>
+      </div>
+      <div class="flex items-center gap-3">
+        <button @click="saveDeployConfig()" :disabled="busy==='deployConfig'" class="bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white px-5 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2">
+          <span x-show="busy==='deployConfig'" class="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full spin"></span>
+          <span x-text="busy==='deployConfig' ? 'Salvando…' : 'Salvar Config'"></span>
+        </button>
+        <button @click="testDeployConfig()" :disabled="busy==='testDeploy'" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-sm px-4 py-2.5 rounded-lg font-medium flex items-center gap-2">
+          <span x-show="busy==='testDeploy'" class="inline-block w-4 h-4 border-2 border-gray-500/30 border-t-gray-300 rounded-full spin"></span>
+          Testar Conexão
+        </button>
+      </div>
+      <template x-if="apiMsg">
+        <div :class="apiMsg.ok ? 'text-green-400' : 'text-red-400'" class="text-xs mt-2 font-medium" x-text="apiMsg.text"></div>
+      </template>
+    </div>
+
+    <!-- Status -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="w-2.5 h-2.5 rounded-full" :class="deployConfigured ? 'bg-green-500' : 'bg-red-500'"></span>
+          <h4 class="text-sm font-bold text-white">GitHub</h4>
+        </div>
+        <p class="text-xs text-gray-400" x-text="deployConfig.github_user ? 'Autenticado como ' + deployConfig.github_user : 'Não configurado'"></p>
+      </div>
+      <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="w-2.5 h-2.5 rounded-full" :class="deployConfig.render_key ? 'bg-green-500' : 'bg-red-500'"></span>
+          <h4 class="text-sm font-bold text-white">Render</h4>
+        </div>
+        <p class="text-xs text-gray-400" x-text="deployConfig.render_owner ? 'Owner: ' + deployConfig.render_owner : 'Não configurado'"></p>
+      </div>
+    </div>
+
+    <!-- Render Services -->
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5 mt-5">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-sm">Serviços no Render <span class="text-xs text-gray-500 font-normal" x-text="renderServices.length ? '(' + renderServices.length + '/25)' : ''"></span></h3>
+        <button @click="loadRenderServices()" :disabled="renderSvcLoading" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-xs px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5">
+          <span x-show="renderSvcLoading" class="inline-block w-3 h-3 border-2 border-gray-500/30 border-t-gray-300 rounded-full spin"></span>
+          <span x-text="renderSvcLoading ? 'Carregando…' : 'Carregar Lista'"></span>
+        </button>
+      </div>
+      <template x-if="renderServices.length > 0">
+        <div class="space-y-2 max-h-80 overflow-y-auto pr-1">
+          <template x-for="svc in renderServices" :key="svc.id">
+            <div class="flex items-center justify-between bg-gray-800/60 border border-gray-700/50 rounded-lg px-3 py-2">
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-medium text-white truncate" x-text="svc.name"></p>
+                <p class="text-xs text-gray-500" x-text="svc.created ? new Date(svc.created).toLocaleDateString('pt-BR') : ''"></p>
+              </div>
+              <button @click="deleteRenderService(svc)" :disabled="renderSvcDeleting[svc.id]"
+                class="ml-3 text-red-400 hover:text-red-300 hover:bg-red-900/30 disabled:opacity-50 px-2 py-1 rounded text-xs font-bold flex items-center gap-1">
+                <span x-show="renderSvcDeleting[svc.id]" class="inline-block w-3 h-3 border-2 border-red-400/30 border-t-red-400 rounded-full spin"></span>
+                <span x-text="renderSvcDeleting[svc.id] ? 'Deletando…' : 'Deletar'"></span>
+              </button>
+            </div>
+          </template>
+        </div>
+      </template>
+      <template x-if="!renderSvcLoading && renderServices.length === 0">
+        <p class="text-xs text-gray-500">Clique em "Carregar Lista" para ver os serviços.</p>
+      </template>
+    </div>
+
+    <!-- Deploy this app to Render -->
+    <div class="mt-6 bg-gray-900/50 border border-indigo-500/30 rounded-xl p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-sm text-indigo-300">Deploy Domain Manager no Render</h3>
+      </div>
+      <p class="text-xs text-gray-400 mb-3">Envia todos os arquivos para o GitHub e cria um Web Service no Render.</p>
+      <template x-if="selfDeployResult && selfDeployResult.ok">
+        <div class="bg-green-500/10 border border-green-500/30 rounded-lg p-3 mb-3">
+          <p class="text-green-300 text-sm font-bold mb-1">Deploy realizado com sucesso!</p>
+          <p class="text-xs text-gray-300">URL: <a :href="selfDeployResult.url" target="_blank" class="text-indigo-400 underline" x-text="selfDeployResult.url"></a></p>
+          <p class="text-xs text-gray-400 mt-1">Render ID: <span x-text="selfDeployResult.render_id"></span></p>
+        </div>
+      </template>
+      <template x-if="selfDeployResult && selfDeployResult.render_error">
+        <div class="bg-red-500/10 border border-red-500/30 rounded-lg p-3 mb-3">
+          <p class="text-red-300 text-sm" x-text="selfDeployResult.render_error"></p>
+        </div>
+      </template>
+      <template x-if="selfDeploySteps.length > 0">
+        <div class="mb-3 max-h-32 overflow-y-auto text-xs text-gray-400 bg-black/30 rounded p-2 font-mono">
+          <template x-for="s in selfDeploySteps" :key="s"><div x-text="s"></div></template>
+        </div>
+      </template>
+      <button @click="deploySelf()" :disabled="selfDeploying"
+        class="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white px-5 py-2.5 rounded-lg text-sm font-bold transition flex items-center gap-2">
+        <span x-show="selfDeploying" class="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full spin"></span>
+        <span x-text="selfDeploying ? 'Enviando…' : 'Deploy no Render'"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ======== TAB: SMS ======== -->
+  <div x-show="tab==='sms'" x-transition x-init="$watch('tab', v => { if(v==='sms') smsInit() })">
+
+    <!-- Provider tabs -->
+    <div class="flex items-center gap-1 mb-4 border-b border-gray-800 pb-3">
+      <button @click="smsProvider='rush'" :class="smsProvider==='rush' ? 'bg-brand-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'"
+        class="px-4 py-2 rounded-lg text-sm font-bold transition">SMS Rush</button>
+      <button @click="smsProvider='24h'; sms24Init()" :class="smsProvider==='24h' ? 'bg-purple-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'"
+        class="px-4 py-2 rounded-lg text-sm font-bold transition">SMS 24H</button>
+      <button @click="smsProvider='config'" :class="smsProvider==='config' ? 'bg-gray-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'"
+        class="px-4 py-2 rounded-lg text-sm font-bold transition flex items-center gap-1">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        Config
+      </button>
+      <div class="ml-auto flex items-center gap-3 text-xs">
+        <div class="flex items-center gap-1">
+          <span class="text-gray-500">Rush:</span>
+          <span class="font-bold" :class="smsBalance > 0 ? 'text-green-400' : 'text-red-400'" x-text="'R$' + smsBalance.toFixed(2)"></span>
+          <button @click="smsLoadBalance()" class="text-gray-500 hover:text-white">↻</button>
+        </div>
+        <div class="flex items-center gap-1">
+          <span class="text-gray-500">24H:</span>
+          <span class="font-bold" :class="sms24Balance > 0 ? 'text-green-400' : 'text-red-400'" x-text="'R$' + sms24Balance.toFixed(2)"></span>
+          <button @click="sms24LoadBalance()" class="text-gray-500 hover:text-white">↻</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== CONFIG ===== -->
+    <div x-show="smsProvider==='config'">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-5">
+          <h3 class="text-sm font-bold text-white mb-3">Token SMS Rush</h3>
+          <input type="text" x-model="smsRushToken" placeholder="JWT Token SMS Rush"
+            class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-brand-500 outline-none mb-3" />
+        </div>
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-5">
+          <h3 class="text-sm font-bold text-white mb-3">Token SMS 24H</h3>
+          <input type="text" x-model="sms24Token" placeholder="API Key SMS 24H"
+            class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-purple-500 outline-none mb-3" />
+        </div>
+      </div>
+      <div class="flex items-center gap-3 mb-4">
+        <button @click="salvarSmsConfig()" class="bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-5 py-2 rounded-lg transition">Salvar Tokens</button>
+        <span x-show="smsConfigSaved" x-transition class="text-green-400 text-xs">Salvo!</span>
+      </div>
+      <div class="bg-gray-900 border border-gray-800 rounded-xl p-5">
+        <h3 class="text-sm font-bold text-white mb-2">Perfil SMS Rush</h3>
+        <div class="text-xs text-gray-400 space-y-1">
+          <p>Usuário: <span class="text-white" x-text="smsProfile.nome || '-'"></span></p>
+          <p>Email: <span class="text-white" x-text="smsProfile.email || '-'"></span></p>
+          <p>Status: <span class="text-green-400" x-text="smsProfile.status || '-'"></span></p>
+        </div>
+      </div>
+      <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 mt-4">
+        <h3 class="text-sm font-bold text-white mb-2">Adicionar Saldo</h3>
+        <div class="text-xs text-gray-400 space-y-2">
+          <p>SMS Rush: <a href="https://smsrush.com.br" target="_blank" class="text-brand-400 hover:underline">smsrush.com.br</a> (recarregar via PIX no painel)</p>
+          <p>SMS 24H: <a href="https://sms24h.org" target="_blank" class="text-purple-400 hover:underline">sms24h.org</a> (recarregar via PIX no painel)</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SMS RUSH ===== -->
+    <div x-show="smsProvider==='rush'">
+      <div class="flex gap-2 mb-4 flex-wrap">
+        <template x-for="st in [{id:'comprar',l:'Comprar Número'},{id:'numeros',l:'Meus Números'},{id:'msgs',l:'Mensagens'}]">
+          <button @click="smsRushTab=st.id" :class="smsRushTab===st.id ? 'bg-brand-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition" x-text="st.l"></button>
+        </template>
+      </div>
+
+      <!-- Rush: Comprar -->
+      <div x-show="smsRushTab==='comprar'">
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 mb-4">
+          <h3 class="text-sm font-bold text-white mb-3">Comprar Número Virtual (SMS Rush)</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+            <div>
+              <label class="text-xs text-gray-400 mb-1 block">País</label>
+              <select x-model="smsBuyCountry" @change="smsBuyLoadServers()" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white outline-none">
+                <option value="">Selecione...</option>
+                <template x-for="c in smsCountries" :key="c.id">
+                  <option :value="c.id" x-text="c.name + ' (' + c.code + ')'"></option>
+                </template>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs text-gray-400 mb-1 block">Servidor</label>
+              <select x-model="smsBuyServer" @change="smsBuyLoadServices()" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white outline-none">
+                <option value="">Selecione...</option>
+                <template x-for="s in smsBuyServers" :key="s.id">
+                  <option :value="s.id" x-text="s.name || ('Server ' + s.id)"></option>
+                </template>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs text-gray-400 mb-1 block">Serviço</label>
+              <select x-model="smsBuyService" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white outline-none">
+                <option value="">Selecione...</option>
+                <template x-for="sv in smsBuyServices" :key="sv.id">
+                  <option :value="sv.id" x-text="sv.name + ' - R$' + (sv.final_price||sv.price||sv.base_price||0).toFixed(2)"></option>
+                </template>
+              </select>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <button @click="smsBuyNumber()" :disabled="smsBuying || !smsBuyService"
+              class="bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white text-sm font-semibold px-5 py-2 rounded-lg transition">
+              <span x-show="smsBuying">↻ </span>Comprar
+            </button>
+            <span x-show="smsBuyMsg" x-transition :class="smsBuyOk ? 'text-green-400' : 'text-red-400'" class="text-xs font-medium" x-text="smsBuyMsg"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rush: Meus Números -->
+      <div x-show="smsRushTab==='numeros'">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-white">Números Ativos</h3>
+          <button @click="smsLoadNumbers()" class="text-xs text-gray-400 hover:text-white">↻ Atualizar</button>
+        </div>
+        <template x-if="smsNumbers.length === 0">
+          <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 text-center text-sm text-gray-500">
+            Nenhum número ativo. Compre um na aba "Comprar Número".
+          </div>
+        </template>
+        <div class="space-y-2">
+          <template x-for="n in smsNumbers" :key="n.id">
+            <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <div>
+                  <span class="text-white font-mono text-sm font-bold" x-text="n.number"></span>
+                  <span class="text-xs px-2 py-0.5 rounded-full ml-2"
+                    :class="n.number_status==='RENTED' ? 'bg-green-900 text-green-400' : n.number_status==='CANCELLED' ? 'bg-red-900 text-red-400' : 'bg-yellow-900 text-yellow-400'"
+                    x-text="n.number_status"></span>
+                </div>
+                <div class="flex items-center gap-1 text-xs text-gray-400">
+                  <span x-text="n.service?.name || ''"></span>
+                  <span>·</span>
+                  <span x-text="n.country?.name || ''"></span>
+                  <span>·</span>
+                  <span x-text="'R$' + (n.rental_info?.price_paid||0).toFixed(2)"></span>
+                </div>
+              </div>
+              <div class="mt-2 flex items-center gap-2 flex-wrap">
+                <template x-if="n.latest_sms_code">
+                  <span class="bg-blue-900/50 text-blue-300 text-xs font-mono px-2 py-1 rounded" x-text="'Código: ' + n.latest_sms_code"></span>
+                </template>
+                <template x-if="n.messages_count > 0">
+                  <span class="text-xs text-gray-500" x-text="n.messages_count + ' msg(s)'"></span>
+                </template>
+                <div class="ml-auto flex gap-1">
+                  <button @click="smsConfirm(n.id)" class="text-xs bg-green-800 hover:bg-green-700 text-white px-2 py-1 rounded transition">Confirmar</button>
+                  <button @click="smsNewCode(n.id)" class="text-xs bg-blue-800 hover:bg-blue-700 text-white px-2 py-1 rounded transition">Novo SMS</button>
+                  <button @click="smsCancel(n.id)" class="text-xs bg-red-800 hover:bg-red-700 text-white px-2 py-1 rounded transition">Cancelar</button>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- Rush: Mensagens -->
+      <div x-show="smsRushTab==='msgs'">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-white">Mensagens Recebidas</h3>
+          <button @click="smsLoadMessages()" class="text-xs text-gray-400 hover:text-white">↻ Atualizar</button>
+        </div>
+        <template x-if="smsMessages.length === 0">
+          <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 text-center text-sm text-gray-500">
+            Nenhuma mensagem recebida.
+          </div>
+        </template>
+        <div class="space-y-2">
+          <template x-for="m in smsMessages" :key="m.id">
+            <div class="bg-gray-900 border border-gray-800 rounded-xl p-3 flex items-center gap-3">
+              <div class="flex-1">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-xs font-semibold text-brand-400" x-text="m.service_name"></span>
+                  <span class="text-xs text-gray-500" x-text="m.country_name"></span>
+                  <span class="text-xs text-gray-600" x-text="new Date(m.received_at).toLocaleString('pt-BR')"></span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs text-gray-400 font-mono" x-text="m.virtual_number"></span>
+                  <span class="text-white font-mono text-sm font-bold bg-gray-800 px-2 py-0.5 rounded cursor-pointer"
+                    @click="navigator.clipboard.writeText(m.content)" :title="'Clique para copiar'"
+                    x-text="m.content"></span>
+                </div>
+              </div>
+              <span class="text-xs px-2 py-0.5 rounded-full"
+                :class="m.status==='UNREAD' ? 'bg-blue-900 text-blue-400' : 'bg-gray-800 text-gray-500'"
+                x-text="m.status"></span>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SMS 24H ===== -->
+    <div x-show="smsProvider==='24h'">
+      <div class="flex gap-2 mb-4 flex-wrap">
+        <template x-for="st in [{id:'comprar',l:'Comprar Número'},{id:'ativacoes',l:'Ativações'}]">
+          <button @click="sms24Tab=st.id" :class="sms24Tab===st.id ? 'bg-purple-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition" x-text="st.l"></button>
+        </template>
+      </div>
+
+      <!-- 24H: Comprar -->
+      <div x-show="sms24Tab==='comprar'">
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 mb-4">
+          <h3 class="text-sm font-bold text-white mb-3">Comprar Número Virtual (SMS 24H)</h3>
+          <div class="mb-3">
+            <label class="text-xs text-gray-400 mb-1 block">Serviço</label>
+            <select x-model="sms24BuyService" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white outline-none">
+              <option value="">Selecione...</option>
+              <template x-for="sv in sms24Services" :key="sv.code">
+                <option :value="sv.code" x-text="sms24ServiceName(sv.code) + ' - R$' + sv.cost.toFixed(2)"></option>
+              </template>
+            </select>
+          </div>
+          <div class="flex items-center gap-3">
+            <button @click="sms24Buy()" :disabled="sms24Buying || !sms24BuyService"
+              class="bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white text-sm font-semibold px-5 py-2 rounded-lg transition">
+              <span x-show="sms24Buying" class="spin inline-block">↻</span> Comprar
+            </button>
+            <span x-show="sms24BuyMsg" x-transition :class="sms24BuyOk ? 'text-green-400' : 'text-red-400'" class="text-xs font-medium" x-text="sms24BuyMsg"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 24H: Ativações -->
+      <div x-show="sms24Tab==='ativacoes'">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-white">Ativações</h3>
+          <button @click="sms24PollAll()" class="text-xs text-gray-400 hover:text-white">↻ Atualizar Status</button>
+        </div>
+        <template x-if="sms24Activations.length === 0">
+          <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 text-center text-sm text-gray-500">
+            Nenhuma ativação. Compre um número na aba "Comprar Número".
+          </div>
+        </template>
+        <div class="space-y-2">
+          <template x-for="(a, idx) in sms24Activations" :key="a.id">
+            <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <div>
+                  <span class="text-white font-mono text-sm font-bold" x-text="'+' + a.number"></span>
+                  <span class="text-xs px-2 py-0.5 rounded-full ml-2"
+                    :class="a.status==='CODE_RECEIVED' ? 'bg-green-900 text-green-400' : a.status==='CANCELLED' ? 'bg-red-900 text-red-400' : a.status==='COMPLETED' ? 'bg-gray-700 text-gray-400' : 'bg-yellow-900 text-yellow-400'"
+                    x-text="a.status==='CODE_RECEIVED' ? 'SMS Recebido' : a.status==='WAITING' ? 'Aguardando...' : a.status==='CANCELLED' ? 'Cancelado' : a.status==='COMPLETED' ? 'Concluído' : a.status"></span>
+                </div>
+                <div class="flex items-center gap-1 text-xs text-gray-400">
+                  <span class="text-purple-400 font-semibold" x-text="sms24ServiceName(a.service)"></span>
+                  <span>·</span>
+                  <span x-text="'ID: ' + a.id"></span>
+                </div>
+              </div>
+              <div class="mt-2 flex items-center gap-2 flex-wrap">
+                <template x-if="a.code">
+                  <span class="bg-green-900/50 text-green-300 text-sm font-mono px-3 py-1 rounded cursor-pointer"
+                    @click="navigator.clipboard.writeText(a.code)" title="Clique para copiar"
+                    x-text="'Código: ' + a.code"></span>
+                </template>
+                <template x-if="a.status==='WAITING'">
+                  <span class="text-xs text-yellow-500 flex items-center gap-1"><span class="spin inline-block">↻</span> Aguardando SMS...</span>
+                </template>
+                <div class="ml-auto flex gap-1">
+                  <template x-if="a.status==='WAITING'">
+                    <button @click="sms24CheckStatus(idx)" class="text-xs bg-blue-800 hover:bg-blue-700 text-white px-2 py-1 rounded transition">Verificar</button>
+                  </template>
+                  <template x-if="a.status==='CODE_RECEIVED'">
+                    <button @click="sms24Action(idx, 6)" class="text-xs bg-green-800 hover:bg-green-700 text-white px-2 py-1 rounded transition">Concluir</button>
+                  </template>
+                  <template x-if="a.status==='WAITING' || a.status==='CODE_RECEIVED'">
+                    <button @click="sms24Action(idx, 8)" class="text-xs bg-red-800 hover:bg-red-700 text-white px-2 py-1 rounded transition">Cancelar</button>
+                  </template>
+                  <template x-if="a.status==='COMPLETED' || a.status==='CANCELLED'">
+                    <button @click="sms24Remove(idx)" class="text-xs bg-gray-700 hover:bg-gray-600 text-white px-2 py-1 rounded transition">Remover</button>
+                  </template>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  </main>
+</div>
+
+<script>
+function domainManager() {
+  return {
+    tab: 'gerar',
+    // -- Gerar Site --
+    cnpj: '', fields: {}, slug: '', metatag: '', template: 'professional',
+    loaded: false, busy: null, msg: null, result: null,
+    // -- Edit mode --
+    editMode: false,
+    editOriginal: { slug: '', render_url: '' },
+    // -- Meus Sites --
+    sites: [], sitesLoading: false, searchSites: '', confirmDel: null,
+    // -- Deploy config --
+    deployConfig: { render_key: '', render_owner: '', github_pat: '', github_user: '' },
+    deployConfigured: false,
+    apiMsg: null,
+    renderServices: [], renderSvcLoading: false, renderSvcDeleting: {},
+    selfDeploying: false, selfDeployResult: null, selfDeploySteps: [],
+    // -- Consultas CNPJ (Info Simples) --
+    isTokenSet: false, isToken: '', showTokenInput: false,
+    isCnpj: '', isDados: null, isErro: null, isBusy: false,
+    isHistorico: JSON.parse(localStorage.getItem('isHist') || '[]'),
+    // -- SMS --
+    smsProvider: 'rush',
+    smsRushTab: 'comprar',
+    sms24Tab: 'comprar',
+    smsRushToken: '',
+    sms24Token: '',
+    smsConfigSaved: false,
+    smsBalance: 0,
+    smsProfile: {},
+    smsCountries: [],
+    smsBuyCountry: '', smsBuyServer: '', smsBuyService: '',
+    smsBuyServers: [], smsBuyServices: [],
+    smsBuying: false, smsBuyMsg: '', smsBuyOk: false,
+    smsNumbers: [],
+    smsMessages: [],
+    // -- SMS 24H --
+    sms24Balance: 0,
+    sms24Services: [],
+    sms24BuyService: 'fb',
+    sms24Buying: false, sms24BuyMsg: '', sms24BuyOk: false,
+    sms24Activations: JSON.parse(localStorage.getItem('sms24Activations') || '[]'),
+    sms24PollTimer: null,
+    _sms24Map: {
+      fb:'Facebook', ig:'Instagram', tg:'Telegram', wa:'WhatsApp', tw:'Twitter/X',
+      go:'Google', vk:'VKontakte', ok:'OK.ru', ds:'Discord', tt:'TikTok',
+      vi:'Viber', li:'LinkedIn', sp:'Spotify', am:'Amazon', ms:'Microsoft',
+      ap:'Apple', we:'WeChat', al:'AliExpress', ya:'Yahoo', ma:'Mail.ru',
+      oi:'Tinder', nf:'Netflix', ub:'Uber', mt:'Steam', bc:'Binance',
+      mm:'Mercado Pago', mb:'Mercado Livre', gl:'Globo', lf:'iFood',
+      hw:'Huawei', ni:'Nike', ad:'Adobe', ai:'OpenAI', hx:'Facebook/Meta',
+      bk:'Burger King', by:'Bybit', bt:'Betano', wb:'Wildberries',
+      alb:'Alibaba', ew:'eBay', fu:'Funpay', dp:'Depop', nz:'Nuvemshop',
+    },
+
+    fieldMeta: [
+      { key: 'razao_social', label: 'Razão social', full: true },
+      { key: 'nome_fantasia', label: 'Nome fantasia', full: true },
+      { key: 'situacao', label: 'Situação cadastral' },
+      { key: 'abertura', label: 'Data de abertura' },
+      { key: 'natureza_juridica', label: 'Natureza jurídica', full: true },
+      { key: 'porte', label: 'Porte' },
+      { key: 'capital_social', label: 'Capital social' },
+      { key: 'cnae_principal', label: 'Atividade principal (CNAE)', full: true },
+      { key: 'logradouro', label: 'Logradouro', full: true },
+      { key: 'numero', label: 'Número' },
+      { key: 'complemento', label: 'Complemento' },
+      { key: 'bairro', label: 'Bairro' },
+      { key: 'cidade', label: 'Cidade' },
+      { key: 'uf', label: 'UF' },
+      { key: 'cep', label: 'CEP' },
+      { key: 'telefone', label: 'Telefone' },
+      { key: 'email', label: 'Email' },
+    ],
+
+    async init() {
+      this.loadDeployConfig()
+      await this.loadSites()
+      this.checkToken()
+      this.loadSmsConfig()
+    },
+
+    // -- CNPJ --
+    async buscarCnpj() {
+      this.msg = null; this.result = null
+      const digits = (this.cnpj || '').replace(/\D/g, '')
+      if (digits.length !== 14) { this.msg = { ok: false, text: 'CNPJ precisa ter 14 dígitos.' }; return }
+      this.cnpj = digits; this.busy = 'search'
+      try {
+        const r = await fetch(`/api/cnpj/${digits}`).then(r => { if (!r.ok) throw r; return r.json() })
+        this.fields = { ...Object.fromEntries(this.fieldMeta.map(f => [f.key, ''])), ...(r.fields || {}) }
+        if (r.slug && !this.editMode) this.slug = r.slug
+        this.loaded = true
+        this.msg = { ok: true, text: 'Dados carregados. Edite o que quiser e publique.' }
+      } catch (e) {
+        const d = e.json ? await e.json().catch(() => ({})) : {}
+        this.msg = { ok: false, text: d.detail || 'Erro ao buscar CNPJ.' }
+      }
+      this.busy = null
+    },
+
+    async publicar() {
+      this.msg = null
+      const digits = (this.cnpj || '').replace(/\D/g, '')
+      if (digits.length !== 14) { this.msg = { ok: false, text: 'Busque um CNPJ primeiro.' }; return }
+      if (!this.deployConfigured) { this.msg = { ok: false, text: 'Configure Render + GitHub na aba Config Deploy.' }; return }
+      this.busy = 'publish'
+      try {
+        const r = await fetch('/api/sites/publish', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cnpj: digits, slug: this.slug, metatag: this.metatag, fields: this.fields, template: this.template })
+        }).then(r => { if (!r.ok) throw r; return r.json() })
+        this.result = r
+        this.msg = { ok: true, text: r.message || 'Publicado!' }
+        this.loadSites()
+      } catch (e) {
+        const d = e.json ? await e.json().catch(() => ({})) : {}
+        this.msg = { ok: false, text: d.detail || 'Erro ao publicar.' }
+      }
+      this.busy = null
+    },
+
+    novoSite() {
+      this.cnpj = ''; this.fields = {}; this.slug = ''; this.metatag = ''
+      this.template = 'professional'; this.loaded = false; this.result = null; this.msg = null
+      this.editMode = false; this.editOriginal = { slug: '', render_url: '' }
+    },
+
+    cancelEdit() {
+      this.novoSite()
+    },
+
+    // -- Meus Sites --
+    async loadSites() {
+      this.sitesLoading = true
+      try { this.sites = await fetch('/api/sites').then(r => r.json()) } catch {}
+      this.sitesLoading = false
+    },
+
+    get filteredSites() {
+      if (!this.searchSites.trim()) return this.sites
+      const q = this.searchSites.toLowerCase()
+      return this.sites.filter(s => `${s.razao_social} ${s.cnpj} ${s.slug} ${s.cidade}`.toLowerCase().includes(q))
+    },
+
+    async editSite(s) {
+      this.tab = 'gerar'
+      this.msg = null; this.result = null
+      this.busy = 'search'
+      try {
+        const r = await fetch(`/api/sites/${encodeURIComponent(s.slug)}`).then(r => { if (!r.ok) throw r; return r.json() })
+        this.cnpj = r.cnpj
+        this.fields = { ...Object.fromEntries(this.fieldMeta.map(f => [f.key, ''])), ...(r.fields || {}) }
+        this.slug = r.slug
+        this.template = r.template || 'professional'
+        this.metatag = r.fbtoken || ''
+        this.editMode = true
+        this.editOriginal = { slug: r.slug, render_url: r.render_url || '' }
+        this.loaded = true
+        this.msg = { ok: true, text: 'Site carregado para edição. Altere e clique em Atualizar.' }
+      } catch (e) {
+        const d = e.json ? await e.json().catch(() => ({})) : {}
+        this.msg = { ok: false, text: d.detail || 'Erro ao carregar site.' }
+      }
+      this.busy = null
+    },
+
+    async deleteSite(s) {
+      try {
+        await fetch('/api/sites/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ slug: s.slug }) })
+      } catch {}
+      this.confirmDel = null
+      this.loadSites()
+    },
+
+    // -- Deploy config --
+    loadDeployConfig() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem('deployConfig') || '{}')
+        this.deployConfig = { render_key: cfg.render_key || '', render_owner: cfg.render_owner || '', github_pat: cfg.github_pat || '', github_user: cfg.github_user || '' }
+        this.deployConfigured = !!(cfg.render_key && cfg.github_pat)
+        if (cfg.render_key || cfg.github_pat) {
+          fetch('/api/deploy/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(this.deployConfig) }).catch(() => {})
+        }
+      } catch {}
+    },
+
+    async saveDeployConfig() {
+      this.apiMsg = null; this.busy = 'deployConfig'
+      try {
+        localStorage.setItem('deployConfig', JSON.stringify(this.deployConfig))
+        await fetch('/api/deploy/config', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(this.deployConfig)
+        })
+        const test = await fetch('/api/deploy/test').then(r => r.json())
+        if (test.github_user) this.deployConfig.github_user = test.github_user
+        this.deployConfigured = !!(test.github && test.render)
+        localStorage.setItem('deployConfig', JSON.stringify(this.deployConfig))
+        const msgs = []
+        msgs.push(`GitHub: ${test.github_detail || (test.github ? 'OK' : 'Erro')}`)
+        msgs.push(`Render: ${test.render_detail || (test.render ? 'OK' : 'Erro')}`)
+        this.apiMsg = { ok: test.github && test.render, text: msgs.join(' | ') }
+      } catch (e) {
+        this.apiMsg = { ok: false, text: 'Erro ao salvar: ' + e.message }
+      }
+      this.busy = null
+    },
+
+    async testDeployConfig() {
+      this.apiMsg = null; this.busy = 'testDeploy'
+      try {
+        await fetch('/api/deploy/config', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(this.deployConfig)
+        })
+        const r = await fetch('/api/deploy/test').then(r => r.json())
+        if (r.github_user) this.deployConfig.github_user = r.github_user
+        this.deployConfigured = !!(r.github && r.render)
+        const msgs = []
+        msgs.push(`GitHub: ${r.github_detail || (r.github ? 'OK' : 'Erro')}`)
+        msgs.push(`Render: ${r.render_detail || (r.render ? 'OK' : 'Erro')}`)
+        this.apiMsg = { ok: r.github && r.render, text: msgs.join(' | ') }
+      } catch { this.apiMsg = { ok: false, text: 'Erro na requisição.' } }
+      this.busy = null
+    },
+
+    async loadRenderServices() {
+      this.renderSvcLoading = true
+      try {
+        this.renderServices = await fetch('/api/render/services').then(r => r.json())
+      } catch { this.renderServices = [] }
+      this.renderSvcLoading = false
+    },
+
+    async deleteRenderService(svc) {
+      if (!confirm(`Deletar "${svc.name}" do Render?`)) return
+      this.renderSvcDeleting = { ...this.renderSvcDeleting, [svc.id]: true }
+      try {
+        await fetch('/api/render/services/delete', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ service_id: svc.id, repo_name: svc.name })
+        })
+        this.renderServices = this.renderServices.filter(s => s.id !== svc.id)
+        this.loadSites()
+      } catch {}
+      const d = { ...this.renderSvcDeleting }; delete d[svc.id]; this.renderSvcDeleting = d
+    },
+
+    async deploySelf() {
+      this.selfDeploying = true
+      this.selfDeployResult = null
+      this.selfDeploySteps = ['Iniciando deploy…']
+      try {
+        const r = await fetch('/api/deploy/self', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ repo_name: 'domain-manager' })
+        })
+        const data = await r.json()
+        this.selfDeploySteps = data.steps || []
+        this.selfDeployResult = data
+      } catch (e) {
+        this.selfDeploySteps.push('Erro: ' + e.message)
+        this.selfDeployResult = { ok: false, render_error: e.message }
+      }
+      this.selfDeploying = false
+    },
+
+    // -- Helpers --
+    fmtCnpj(v) {
+      const d = String(v || '').replace(/\D/g, '')
+      if (d.length !== 14) return v || ''
+      return `${d.slice(0,2)}.${d.slice(2,5)}.${d.slice(5,8)}/${d.slice(8,12)}-${d.slice(12)}`
+    },
+    fmtPhone(v) {
+      const d = String(v || '').replace(/\D/g, '')
+      if (!d) return ''
+      if (d.length === 11) return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`
+      if (d.length === 10) return `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`
+      return v || ''
+    },
+    fmtDate(ts) {
+      if (!ts) return '—'
+      try { return new Date(ts * 1000).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }) } catch { return '—' }
+    },
+    copyText(t) { navigator.clipboard.writeText(t) },
+
+    // -- Consultas CNPJ (Info Simples) --
+    async checkToken() {
+      try {
+        const r = await fetch('/api/infosimples/token').then(r => r.json())
+        this.isTokenSet = r.configured
+      } catch { this.isTokenSet = false }
+    },
+    async salvarToken() {
+      if (!this.isToken.trim()) return
+      try {
+        await fetch('/api/infosimples/token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: this.isToken.trim() }) })
+        this.isTokenSet = true
+        this.showTokenInput = false
+      } catch {}
+    },
+    maskCnpjIS() {
+      let d = (this.isCnpj || '').replace(/\D/g, '').slice(0, 14)
+      if (d.length > 12) d = d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d+)/, '$1.$2.$3/$4-$5')
+      else if (d.length > 8) d = d.replace(/^(\d{2})(\d{3})(\d{3})(\d+)/, '$1.$2.$3/$4')
+      else if (d.length > 5) d = d.replace(/^(\d{2})(\d{3})(\d+)/, '$1.$2.$3')
+      else if (d.length > 2) d = d.replace(/^(\d{2})(\d+)/, '$1.$2')
+      this.isCnpj = d
+    },
+    async consultarIS() {
+      this.isErro = null; this.isDados = null
+      const digits = (this.isCnpj || '').replace(/\D/g, '')
+      if (digits.length !== 14) { this.isErro = 'CNPJ precisa ter 14 digitos.'; return }
+      this.isBusy = true
+      try {
+        const r = await fetch(`/api/infosimples/consultar?cnpj=${digits}`)
+        if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.detail || 'Erro na consulta') }
+        this.isDados = await r.json()
+        const fmtCnpj = this.fmtCnpj(digits)
+        const hist = this.isHistorico.filter(h => h.digits !== digits)
+        hist.unshift({ digits, cnpjFmt: fmtCnpj, razao: this.isDados.razao_social || '', dados: this.isDados })
+        this.isHistorico = hist.slice(0, 10)
+        localStorage.setItem('isHist', JSON.stringify(this.isHistorico))
+        this.$nextTick(() => this.gerarQrBarcode(digits))
+      } catch (e) {
+        this.isErro = e.message || 'Erro desconhecido'
+      }
+      this.isBusy = false
+    },
+    gerarQrBarcode(digits) {
+      try {
+        const qrEl = this.$refs.rfbQr
+        if (qrEl && typeof qrcode !== 'undefined') {
+          const qr = qrcode(0, 'M')
+          qr.addData('https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/cnpjreva_Solicitacao.asp?cnpj=' + digits)
+          qr.make()
+          qrEl.innerHTML = qr.createImgTag(2, 0)
+        }
+      } catch (e) { console.warn('QR:', e) }
+      try {
+        const bcEl = this.$refs.rfbBarcode
+        if (bcEl && typeof JsBarcode !== 'undefined') {
+          JsBarcode(bcEl, digits, { format: 'CODE128', width: 1.5, height: 40, displayValue: false, margin: 0 })
+        }
+      } catch (e) { console.warn('Barcode:', e) }
+    },
+    isV(key) { return (this.isDados && this.isDados[key]) || '—' },
+    isSecundarias() {
+      if (!this.isDados) return '—'
+      const lista = this.isDados.atividade_economica_secundaria_lista
+      if (lista && lista.length) return lista.map(s => typeof s === 'object' ? `${s.codigo||''} - ${s.descricao||''}` : String(s)).join('\n')
+      return this.isDados.atividade_economica_secundaria || '—'
+    },
+    async baixarPdfIS() {
+      if (!this.isDados) return
+      try {
+        const r = await fetch('/api/cnpj/pdf', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(this.isDados)
+        })
+        if (!r.ok) throw new Error('Erro ao gerar PDF')
+        const blob = await r.blob()
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        const digits = (this.isDados.cnpj || '').replace(/\D/g, '')
+        a.href = url
+        a.download = `cnpj_${digits}.pdf`
+        a.style.display = 'none'
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+        setTimeout(() => URL.revokeObjectURL(url), 1000)
+      } catch (e) { alert('Erro ao gerar PDF: ' + e.message) }
+    },
+    async baixarPdfHistorico(digits) {
+      const h = this.isHistorico.find(x => x.digits === digits)
+      if (!h || !h.dados) {
+        alert('Dados não encontrados. Consulte o CNPJ novamente.')
+        return
+      }
+      try {
+        const r = await fetch('/api/cnpj/pdf', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(h.dados)
+        })
+        if (!r.ok) throw new Error('Erro ao gerar PDF')
+        const blob = await r.blob()
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = `cnpj_${digits}.pdf`
+        a.style.display = 'none'
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+        setTimeout(() => URL.revokeObjectURL(url), 1000)
+      } catch (e) { alert('Erro ao gerar PDF: ' + e.message) }
+    },
+
+    // -- SMS --
+    loadSmsConfig() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem('smsConfig') || '{}')
+        this.smsRushToken = cfg.rushToken || ''
+        this.sms24Token = cfg.token24 || ''
+      } catch {}
+    },
+    async salvarSmsConfig() {
+      const cfg = { rushToken: this.smsRushToken, token24: this.sms24Token }
+      localStorage.setItem('smsConfig', JSON.stringify(cfg))
+      try {
+        await fetch('/api/sms/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg) })
+      } catch {}
+      this.smsConfigSaved = true
+      setTimeout(() => this.smsConfigSaved = false, 2000)
+      this.smsInit()
+    },
+    async smsInit() {
+      const cfg = { rushToken: this.smsRushToken, token24: this.sms24Token }
+      try { await fetch('/api/sms/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg) }) } catch {}
+      const tasks = []
+      if (this.smsRushToken) tasks.push(this.smsLoadBalance(), this.smsLoadProfile(), this.smsLoadCountries(), this.smsLoadNumbers(), this.smsLoadMessages())
+      if (this.sms24Token) tasks.push(this.sms24LoadBalance(), this.sms24LoadServices())
+      if (tasks.length) await Promise.all(tasks)
+    },
+    async smsLoadBalance() {
+      try { const d = await fetch('/api/sms/balance').then(r => r.json()); this.smsBalance = d?.data?.current_balance || 0 } catch {}
+    },
+    async smsLoadProfile() {
+      try { const d = await fetch('/api/sms/profile').then(r => r.json()); this.smsProfile = d?.data?.user || {} } catch {}
+    },
+    async smsLoadCountries() {
+      try {
+        const d = await fetch('/api/sms/countries').then(r => r.json())
+        this.smsCountries = (Array.isArray(d) ? d : d?.data || d || []).filter(c => c.status === 'ACTIVE').sort((a,b) => a.name.localeCompare(b.name))
+      } catch {}
+    },
+    async smsBuyLoadServers() {
+      this.smsBuyServers = []; this.smsBuyServer = ''; this.smsBuyServices = []; this.smsBuyService = ''
+      if (!this.smsBuyCountry) return
+      try {
+        const d = await fetch(`/api/sms/countries/${this.smsBuyCountry}/servers`).then(r => r.json())
+        this.smsBuyServers = Array.isArray(d) ? d : d?.data || d || []
+      } catch {}
+    },
+    async smsBuyLoadServices() {
+      this.smsBuyServices = []; this.smsBuyService = ''
+      if (!this.smsBuyServer || !this.smsBuyCountry) return
+      try {
+        const d = await fetch(`/api/sms/servers/${this.smsBuyServer}/services/${this.smsBuyCountry}`).then(r => r.json())
+        this.smsBuyServices = (Array.isArray(d) ? d : d?.data || d || [])
+      } catch {}
+    },
+    async smsBuyNumber() {
+      this.smsBuying = true; this.smsBuyMsg = ''
+      try {
+        const body = { country_id: parseInt(this.smsBuyCountry), service_id: parseInt(this.smsBuyService), server_id: parseInt(this.smsBuyServer), duration_hours: 0.33, is_auto_renew: false, quantity: 1, operator: 'any' }
+        const r = await fetch('/api/sms/numbers/buy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        const d = await r.json()
+        this.smsBuyOk = r.ok
+        this.smsBuyMsg = r.ok ? 'Número comprado com sucesso!' : (d.detail || d.message || 'Erro ao comprar')
+        if (r.ok) { this.smsLoadBalance(); this.smsLoadNumbers(); this.smsRushTab = 'numeros' }
+      } catch (e) { this.smsBuyOk = false; this.smsBuyMsg = 'Erro: ' + e.message }
+      this.smsBuying = false
+    },
+    async smsLoadNumbers() {
+      try { const d = await fetch('/api/sms/numbers').then(r => r.json()); this.smsNumbers = d?.data || [] } catch {}
+    },
+    async smsLoadMessages() {
+      try { const d = await fetch('/api/sms/messages').then(r => r.json()); this.smsMessages = d?.data || [] } catch {}
+    },
+    async smsConfirm(id) {
+      try { await fetch(`/api/sms/numbers/${id}/confirm`, { method: 'POST' }); this.smsLoadNumbers() } catch {}
+    },
+    async smsNewCode(id) {
+      try { await fetch(`/api/sms/numbers/${id}/new-code`, { method: 'POST' }); this.smsLoadNumbers() } catch {}
+    },
+    async smsCancel(id) {
+      if (!confirm('Cancelar este número?')) return
+      try { await fetch(`/api/sms/numbers/${id}`, { method: 'DELETE' }); this.smsLoadNumbers(); this.smsLoadBalance() } catch {}
+    },
+    // -- SMS 24H --
+    sms24ServiceName(code) {
+      return this._sms24Map[code] || code.toUpperCase()
+    },
+    async sms24Init() {
+      if (!this.sms24Token) return
+      await Promise.all([this.sms24LoadBalance(), this.sms24LoadServices()])
+      this.sms24StartPolling()
+    },
+    async sms24LoadBalance() {
+      try { const d = await fetch('/api/sms24h/balance').then(r => r.json()); this.sms24Balance = d.balance || 0 } catch {}
+    },
+    async sms24LoadServices() {
+      try {
+        const d = await fetch('/api/sms24h/prices').then(r => r.json())
+        const svcs = d.services || []
+        const fbIdx = svcs.findIndex(s => s.code === 'fb')
+        if (fbIdx > 0) { const fb = svcs.splice(fbIdx, 1)[0]; svcs.unshift(fb) }
+        else if (fbIdx < 0) { const hxIdx = svcs.findIndex(s => s.code === 'hx'); if (hxIdx > 0) { const hx = svcs.splice(hxIdx, 1)[0]; svcs.unshift(hx) } }
+        this.sms24Services = svcs
+        this.sms24BuyService = ''
+        this.$nextTick(() => { this.sms24BuyService = svcs.length ? svcs[0].code : '' })
+      } catch {}
+    },
+    async sms24Buy() {
+      this.sms24Buying = true; this.sms24BuyMsg = ''
+      try {
+        const r = await fetch('/api/sms24h/buy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ service: this.sms24BuyService, country: 73 }) })
+        const d = await r.json()
+        if (d.ok) {
+          this.sms24BuyOk = true
+          this.sms24BuyMsg = 'Número comprado! Aguardando SMS...'
+          this.sms24Activations.unshift({ id: d.id, number: d.number, service: this.sms24BuyService, status: 'WAITING', code: null, ts: Date.now() })
+          this.sms24SaveActivations()
+          this.sms24LoadBalance()
+          this.sms24Tab = 'ativacoes'
+          this.sms24StartPolling()
+        } else {
+          this.sms24BuyOk = false
+          this.sms24BuyMsg = d.error || 'Erro ao comprar'
+        }
+      } catch (e) { this.sms24BuyOk = false; this.sms24BuyMsg = 'Erro: ' + e.message }
+      this.sms24Buying = false
+    },
+    async sms24CheckStatus(idx) {
+      const a = this.sms24Activations[idx]
+      if (!a) return
+      try {
+        const d = await fetch(`/api/sms24h/status/${a.id}`).then(r => r.json())
+        a.status = d.status
+        if (d.code) a.code = d.code
+        this.sms24SaveActivations()
+      } catch {}
+    },
+    async sms24Action(idx, status) {
+      const a = this.sms24Activations[idx]
+      if (!a) return
+      try {
+        await fetch(`/api/sms24h/action/${a.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) })
+        if (status === 8) a.status = 'CANCELLED'
+        if (status === 6) a.status = 'COMPLETED'
+        this.sms24SaveActivations()
+        if (status === 8) this.sms24LoadBalance()
+      } catch {}
+    },
+    sms24Remove(idx) {
+      this.sms24Activations.splice(idx, 1)
+      this.sms24SaveActivations()
+    },
+    sms24SaveActivations() {
+      localStorage.setItem('sms24Activations', JSON.stringify(this.sms24Activations))
+    },
+    async sms24PollAll() {
+      for (let i = 0; i < this.sms24Activations.length; i++) {
+        if (this.sms24Activations[i].status === 'WAITING') await this.sms24CheckStatus(i)
+      }
+    },
+    sms24StartPolling() {
+      if (this.sms24PollTimer) return
+      const hasWaiting = this.sms24Activations.some(a => a.status === 'WAITING')
+      if (!hasWaiting) return
+      this.sms24PollTimer = setInterval(() => {
+        const waiting = this.sms24Activations.some(a => a.status === 'WAITING')
+        if (!waiting) { clearInterval(this.sms24PollTimer); this.sms24PollTimer = null; return }
+        this.sms24PollAll()
+      }, 5000)
+    },
+  }
+}
+</script>
+</body>
+</html>
