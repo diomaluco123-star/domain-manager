@@ -86,6 +86,25 @@ def _load_persisted_config(conn):
             SMS_CONFIG[k.replace("sms.", "")] = v
         elif k == "infosimples.token":
             INFOSIMPLES_TOKEN = v
+    env_map = {
+        "DEPLOY_GITHUB_PAT": ("deploy", "github_pat"),
+        "DEPLOY_GITHUB_USER": ("deploy", "github_user"),
+        "DEPLOY_RENDER_KEY": ("deploy", "render_key"),
+        "DEPLOY_RENDER_OWNER": ("deploy", "render_owner"),
+        "SMS_RUSH_TOKEN": ("sms", "rushToken"),
+        "SMS_24H_TOKEN": ("sms", "token24"),
+        "INFOSIMPLES_TOKEN": ("infosimples", "token"),
+    }
+    for env_name, (prefix, key) in env_map.items():
+        val = os.environ.get(env_name, "")
+        if not val:
+            continue
+        if prefix == "deploy":
+            DEPLOY_CONFIG.setdefault(key, val)
+        elif prefix == "sms":
+            SMS_CONFIG.setdefault(key, val)
+        elif prefix == "infosimples":
+            INFOSIMPLES_TOKEN = INFOSIMPLES_TOKEN or val
 
 def _save_config(prefix: str, data: dict):
     conn = _get_db()
