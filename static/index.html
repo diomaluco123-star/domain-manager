@@ -295,16 +295,16 @@
               </div>
 
               <div class="flex items-center gap-3 flex-wrap">
-                <button @click="publicar()" :disabled="busy==='publish' || !deployConfigured"
+                <button @click="publicar()" :disabled="busy==='publish' || !deployConfig.github_pat"
                   class="bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white px-6 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2">
                   <span x-show="busy==='publish'" class="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full spin"></span>
                   <span x-text="busy==='publish' ? 'Publicando…' : (editMode ? 'Atualizar Site' : 'Publicar Site')"></span>
                 </button>
-                <template x-if="!deployConfigured">
-                  <span class="text-xs text-yellow-400">Configure Render + GitHub na aba Config Deploy.</span>
+                <template x-if="!deployConfig.github_pat">
+                  <span class="text-xs text-yellow-400">Configure GitHub PAT na aba Config Deploy.</span>
                 </template>
-                <template x-if="slug && deployConfigured">
-                  <span class="text-xs text-gray-500">→ <span class="text-brand-400 font-mono" x-text="`${slug}.onrender.com`"></span></span>
+                <template x-if="slug && deployConfig.github_pat">
+                  <span class="text-xs text-gray-500">→ <span class="text-brand-400 font-mono" x-text="`${deployConfig.github_user}.github.io/${slug}`"></span></span>
                 </template>
                 <template x-if="editMode && editOriginal.render_url">
                   <a :href="editOriginal.render_url" target="_blank"
@@ -350,11 +350,11 @@
                 </div>
                 <div class="bg-gray-800/50 rounded-lg p-3">
                   <span class="text-xs text-gray-500 block mb-1">URL final</span>
-                  <span class="text-brand-400 font-mono text-xs" x-text="slug ? slug + '.onrender.com' : '—'"></span>
+                  <span class="text-brand-400 font-mono text-xs" x-text="slug ? deployConfig.github_user + '.github.io/' + slug : '—'"></span>
                 </div>
-                <template x-if="!deployConfigured">
+                <template x-if="!deployConfig.github_pat">
                   <div class="bg-yellow-900/30 border border-yellow-700/50 rounded-lg p-3">
-                    <p class="text-xs text-yellow-300">Configure Render API Key e GitHub PAT na aba <button @click="tab='apis'" class="underline font-bold">Config Deploy</button>.</p>
+                    <p class="text-xs text-yellow-300">Configure GitHub PAT na aba <button @click="tab='apis'" class="underline font-bold">Config Deploy</button>.</p>
                   </div>
                 </template>
               </div>
@@ -1234,7 +1234,7 @@ function domainManager() {
       this.msg = null
       const digits = (this.cnpj || '').replace(/\D/g, '')
       if (digits.length !== 14) { this.msg = { ok: false, text: 'Busque um CNPJ primeiro.' }; return }
-      if (!this.deployConfigured) { this.msg = { ok: false, text: 'Configure Render + GitHub na aba Config Deploy.' }; return }
+      if (!this.deployConfig.github_pat) { this.msg = { ok: false, text: 'Configure GitHub PAT na aba Config Deploy.' }; return }
       this.busy = 'publish'
       try {
         const r = await fetch('/api/sites/publish', {
