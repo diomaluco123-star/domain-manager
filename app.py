@@ -968,11 +968,42 @@ async def api_deploy_self(req: Request):
         results["url"] = f"https://{repo_name}.onrender.com"
         results["steps"].append(f"Render: {results['render_id']}")
     except HTTPException as e:
-        results["render_error"] = e.detail
-        results["steps"].append(f"Render error: {e.detail}")
+        if "limited to 25" in str(e.detail):
+            results["steps"].append("Limite 25 atingido, removendo servico mais antigo...")
+            oldest = await _find_oldest_render_service(repo_name)
+            if oldest:
+                await render_delete_service(oldest["id"])
+                results["steps"].append(f"Deletado: {oldest['name']} ({oldest['id']})")
+                try:
+                    svc = await render_create_web_service(repo_name, repo_url)
+                    svc_data = svc.get("service") or svc
+                    results["render_id"] = svc_data.get("id", "")
+                    results["url"] = f"https://{repo_name}.onrender.com"
+                    results["steps"].append(f"Render: {results['render_id']}")
+                except HTTPException as e2:
+                    results["render_error"] = e2.detail
+                    results["steps"].append(f"Render error: {e2.detail}")
+            else:
+                results["render_error"] = "Sem servicos para deletar"
+        else:
+            results["render_error"] = e.detail
+            results["steps"].append(f"Render error: {e.detail}")
 
     results["ok"] = "render_id" in results
     return results
+
+async def _find_oldest_render_service(exclude_name: str) -> dict | None:
+    owner = DEPLOY_CONFIG.get("render_owner", "")
+    async with httpx.AsyncClient(timeout=30) as c:
+        r = await c.get(f"{RENDER_API}/services?limit=100&ownerId={owner}", headers=_render_headers())
+        if r.status_code != 200:
+            return None
+        services = r.json()
+        candidates = [s["service"] for s in services if s["service"]["name"] != exclude_name]
+        if not candidates:
+            return None
+        candidates.sort(key=lambda s: s.get("createdAt", ""))
+        return candidates[0]
 
 async def render_create_web_service(name: str, repo_url: str) -> dict:
     owner = DEPLOY_CONFIG.get("render_owner", "")
