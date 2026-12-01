@@ -567,7 +567,10 @@ async def api_site_publish(req: Request):
         svc = await render_create_site(repo_name, repo_url)
         svc_data = svc.get("service") or svc
         render_id = svc_data.get("id", "")
-        render_url = f"https://{repo_name}.onrender.com"
+        svc_details = svc_data.get("serviceDetails") or {}
+        real_url = svc_details.get("url", "")
+        render_slug = svc_data.get("slug", repo_name)
+        render_url = real_url or f"https://{render_slug}.onrender.com"
 
     if is_update and render_id:
         await _trigger_render_deploy(render_id)
