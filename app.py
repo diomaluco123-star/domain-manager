@@ -981,9 +981,11 @@ async def render_create_web_service(name: str, repo_url: str) -> dict:
             "type": "web_service", "name": name, "ownerId": owner,
             "repo": repo_url, "branch": "main", "autoDeploy": "yes",
             "serviceDetails": {
+                "envSpecificDetails": {
+                    "buildCommand": "pip install -r requirements.txt",
+                    "startCommand": "uvicorn app:app --host 0.0.0.0 --port $PORT",
+                },
                 "runtime": "python",
-                "buildCommand": "pip install -r requirements.txt",
-                "startCommand": "uvicorn app:app --host 0.0.0.0 --port $PORT",
                 "plan": "starter",
             },
         })
