@@ -48,6 +48,12 @@ def _init_db():
         cols = [r[1] for r in conn.execute("PRAGMA table_info(sites)").fetchall()]
         if "domain" in cols and "render_id" not in cols:
             need_recreate = True
+        if cols and "html_content" not in cols and "render_id" in cols:
+            try:
+                conn.execute("ALTER TABLE sites ADD COLUMN html_content TEXT DEFAULT ''")
+                conn.commit()
+            except Exception:
+                pass
     except Exception:
         pass
     if need_recreate:
@@ -65,6 +71,7 @@ def _init_db():
             github_repo  TEXT DEFAULT '',
             render_id    TEXT DEFAULT '',
             render_url   TEXT DEFAULT '',
+            html_content TEXT DEFAULT '',
             updated_at   REAL DEFAULT (unixepoch())
         );
         CREATE TABLE IF NOT EXISTS config (
@@ -461,7 +468,7 @@ async def api_sites():
         d["cidade"] = (emp.get("endereco") or {}).get("cidade") or ""
         d["uf"] = (emp.get("endereco") or {}).get("uf") or ""
         d["cep"] = (emp.get("endereco") or {}).get("cep") or ""
-        d["url"] = d.get("render_url") or ""
+        d["url"] = d.get("render_url") or f"/site/{d.get('slug', '')}"
         result.append(d)
     return result
 
@@ -484,53 +491,37 @@ async def api_site_publish(req: Request):
         m = re.search(r'content=["\']([A-Za-z0-9_-]+)["\']', metatag)
         fbtoken = m.group(1) if m else metatag.strip()
 
-    if not DEPLOY_CONFIG.get("github_pat"):
-        raise HTTPException(400, "Configure GitHub PAT na aba Config.")
-
     empresa_json = _build_empresa_json(fields, digits)
     empresa = json.loads(empresa_json)
     html_content = generate_site_html(empresa, fbtoken, template)
-    readme = f"# {empresa.get('razaoSocial', slug)}\n\nSite institucional — CNPJ {empresa.get('cnpj', digits)}\n"
 
-    gh_user = DEPLOY_CONFIG.get("github_user", "")
-    repo_name = slug
-    repo_full = f"{gh_user}/{repo_name}"
-
-    repo = await gh_create_repo(repo_name)
-    log.info("Repo GitHub: %s", repo.get("full_name") or repo_full)
-
-    await gh_push_file(repo_full, "index.html", html_content, f"publish {slug}")
-    await gh_push_file(repo_full, "README.md", readme, "add README")
-
-    pages_url = f"https://{gh_user}.github.io/{repo_name}/"
-    async with httpx.AsyncClient(timeout=30) as c:
-        r = await c.get(f"{GITHUB_API}/repos/{repo_full}/pages", headers=_gh_headers())
-        if r.status_code == 404:
-            r2 = await c.post(f"{GITHUB_API}/repos/{repo_full}/pages", headers=_gh_headers(),
-                              json={"source": {"branch": "main", "path": "/"}})
-            if r2.status_code in (200, 201):
-                pages_url = r2.json().get("html_url", pages_url)
-                log.info("GitHub Pages ativado: %s", pages_url)
-            else:
-                log.warning("GitHub Pages falhou: %s %s", r2.status_code, r2.text)
-        else:
-            pages_url = r.json().get("html_url", pages_url)
+    site_url = f"/site/{slug}"
 
     conn = _get_db()
     conn.execute("""
-        INSERT INTO sites (slug, cnpj, fbtoken, empresa_json, template, source, github_repo, render_id, render_url, updated_at)
-        VALUES (?, ?, ?, ?, ?, 'manual', ?, ?, ?, ?)
+        INSERT INTO sites (slug, cnpj, fbtoken, empresa_json, template, source, github_repo, render_id, render_url, html_content, updated_at)
+        VALUES (?, ?, ?, ?, ?, 'manual', '', '', ?, ?, ?)
         ON CONFLICT(slug) DO UPDATE SET cnpj=excluded.cnpj, fbtoken=excluded.fbtoken,
             empresa_json=excluded.empresa_json, template=excluded.template,
-            github_repo=excluded.github_repo, render_id=excluded.render_id,
-            render_url=excluded.render_url, updated_at=excluded.updated_at
-    """, (slug, digits, fbtoken, empresa_json, template, repo_full, "", pages_url, time.time()))
+            render_url=excluded.render_url, html_content=excluded.html_content,
+            updated_at=excluded.updated_at
+    """, (slug, digits, fbtoken, empresa_json, template, site_url, html_content, time.time()))
     conn.commit()
     conn.close()
 
-    return {"ok": True, "url": pages_url, "slug": slug, "github_repo": repo_full,
+    return {"ok": True, "url": site_url, "slug": slug, "github_repo": "",
             "render_id": "", "token": fbtoken,
-            "message": f"Site publicado em {pages_url}"}
+            "message": f"Site publicado em {site_url}"}
+
+@app.get("/site/{slug}")
+async def api_site_serve(slug: str):
+    conn = _get_db()
+    row = conn.execute("SELECT html_content FROM sites WHERE slug=?", (slug,)).fetchone()
+    conn.close()
+    if not row or not row["html_content"]:
+        raise HTTPException(404, "Site não encontrado.")
+    from starlette.responses import HTMLResponse
+    return HTMLResponse(content=row["html_content"])
 
 @app.get("/api/sites/{slug}")
 async def api_site_detail(slug: str):
