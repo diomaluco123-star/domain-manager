@@ -1208,7 +1208,7 @@ function domainManager() {
       this.loadDeployConfig()
       await this.loadSites()
       this.checkToken()
-      this.loadSmsConfig()
+      await this.loadSmsConfig()
     },
 
     // -- CNPJ --
@@ -1539,12 +1539,18 @@ function domainManager() {
     },
 
     // -- SMS --
-    loadSmsConfig() {
+    async loadSmsConfig() {
       try {
         const cfg = JSON.parse(localStorage.getItem('smsConfig') || '{}')
         this.smsRushToken = cfg.rushToken || ''
         this.sms24Token = cfg.token24 || ''
       } catch {}
+      try {
+        const serverCfg = await fetch('/api/sms/config').then(r => r.json())
+        if (serverCfg.rushToken && !this.smsRushToken) this.smsRushToken = serverCfg.rushToken
+        if (serverCfg.token24 && !this.sms24Token) this.sms24Token = serverCfg.token24
+      } catch {}
+      if (this.smsRushToken || this.sms24Token) this.smsInit()
     },
     async salvarSmsConfig() {
       const cfg = { rushToken: this.smsRushToken, token24: this.sms24Token }
