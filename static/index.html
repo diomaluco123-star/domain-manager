@@ -316,7 +316,7 @@
             <!-- Result -->
             <template x-if="result">
               <div class="bg-brand-950 border-2 border-brand-700 rounded-2xl p-5 mb-5">
-                <h3 class="font-bold text-brand-300 mb-2" x-text="editMode ? 'Site atualizado!' : 'Site publicado!'"></h3>
+                <h3 class="font-bold text-brand-300 mb-2" x-text="result.token ? 'Site publicado com Metatag!' : 'Site publicado!'"></h3>
                 <div class="flex items-center gap-3 flex-wrap">
                   <a :href="result.url" target="_blank" class="text-brand-400 hover:underline text-sm font-mono" x-text="result.url"></a>
                   <a :href="result.url" target="_blank" class="bg-brand-700 hover:bg-brand-600 text-white text-xs px-3 py-1.5 rounded-lg font-semibold">Abrir Site</a>
@@ -325,6 +325,12 @@
                   <span class="text-xs px-2 py-0.5 rounded-full bg-green-900/50 text-green-300 font-semibold">Online</span>
                   <span x-show="result.token" class="text-xs px-2 py-0.5 rounded-full bg-blue-900/50 text-blue-300 font-semibold">Metatag FB</span>
                 </div>
+                <template x-if="!result.token">
+                  <div class="mt-3 bg-yellow-900/30 border border-yellow-700/50 rounded-lg p-3">
+                    <p class="text-xs text-yellow-300 font-semibold mb-1">Falta a Metatag do Facebook!</p>
+                    <p class="text-xs text-yellow-200/70">Cole a metatag de verificacao no campo acima e clique <strong>Atualizar Site</strong> para o Facebook aprovar o dominio.</p>
+                  </div>
+                </template>
                 <button @click="novoSite()" class="mt-3 bg-gray-800 hover:bg-gray-700 text-sm px-4 py-2 rounded-lg font-medium">+ Criar outro</button>
               </div>
             </template>
@@ -1232,7 +1238,9 @@ function domainManager() {
           body: JSON.stringify({ cnpj: digits, slug: this.slug, metatag: this.metatag, fields: this.fields, template: this.template })
         }).then(r => { if (!r.ok) throw r; return r.json() })
         this.result = r
-        this.msg = { ok: true, text: r.message || 'Publicado!' }
+        this.msg = { ok: true, text: this.editMode ? 'Site atualizado!' : 'Publicado!' }
+        this.editMode = true
+        this.editOriginal = { slug: this.slug, render_url: r.url || '' }
         this.loadSites()
       } catch (e) {
         const d = e.json ? await e.json().catch(() => ({})) : {}
