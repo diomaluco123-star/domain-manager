@@ -295,19 +295,19 @@
               </div>
 
               <div class="flex items-center gap-3 flex-wrap">
-                <button @click="publicar()" :disabled="busy==='publish' || !deployConfig.github_pat"
+                <button @click="publicar()" :disabled="busy==='publish' || !slug"
                   class="bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white px-6 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2">
                   <span x-show="busy==='publish'" class="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full spin"></span>
                   <span x-text="busy==='publish' ? 'Publicando…' : (editMode ? 'Atualizar Site' : 'Publicar Site')"></span>
                 </button>
-                <template x-if="!deployConfig.github_pat">
-                  <span class="text-xs text-yellow-400">Configure GitHub PAT na aba Config Deploy.</span>
+                <template x-if="!slug">
+                  <span class="text-xs text-yellow-400">Busque um CNPJ para publicar o site.</span>
                 </template>
-                <template x-if="slug && deployConfig.github_pat">
-                  <span class="text-xs text-gray-500">→ <span class="text-brand-400 font-mono" x-text="`${deployConfig.github_user}.github.io/${slug}`"></span></span>
+                <template x-if="slug">
+                  <span class="text-xs text-gray-500">→ <span class="text-brand-400 font-mono" x-text="`${location.origin}/site/${slug}`"></span></span>
                 </template>
-                <template x-if="editMode && editOriginal.render_url">
-                  <a :href="editOriginal.render_url" target="_blank"
+                <template x-if="editMode && editOriginal.slug">
+                  <a :href="'/site/' + editOriginal.slug" target="_blank"
                     class="text-xs text-blue-400 hover:underline flex items-center gap-1">Abrir site atual</a>
                 </template>
               </div>
@@ -322,11 +322,9 @@
                   <a :href="result.url" target="_blank" class="bg-brand-700 hover:bg-brand-600 text-white text-xs px-3 py-1.5 rounded-lg font-semibold">Abrir Site</a>
                 </div>
                 <div class="flex items-center gap-2 mt-2">
-                  <span class="text-xs px-2 py-0.5 rounded-full bg-blue-900/50 text-blue-300 font-semibold">Render</span>
-                  <span x-show="result.github_repo" class="text-xs px-2 py-0.5 rounded-full bg-gray-700 text-gray-300 font-semibold" x-text="'GitHub: ' + result.github_repo"></span>
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-green-900/50 text-green-300 font-semibold">Online</span>
                   <span x-show="result.token" class="text-xs px-2 py-0.5 rounded-full bg-blue-900/50 text-blue-300 font-semibold">Metatag FB</span>
                 </div>
-                <p class="text-xs text-gray-500 mt-2">O deploy no Render pode levar alguns minutos para ficar online.</p>
                 <button @click="novoSite()" class="mt-3 bg-gray-800 hover:bg-gray-700 text-sm px-4 py-2 rounded-lg font-medium">+ Criar outro</button>
               </div>
             </template>
@@ -342,21 +340,13 @@
                   <span class="text-xs text-gray-500 block mb-1">Fluxo de publicação</span>
                   <div class="text-xs text-gray-300 space-y-1">
                     <p>1. Gera HTML institucional</p>
-                    <p>2. Cria repo no GitHub</p>
-                    <p>3. Push do index.html</p>
-                    <p>4. Cria Static Site no Render</p>
-                    <p>5. Auto-deploy via GitHub</p>
+                    <p>2. Publica instantaneamente</p>
                   </div>
                 </div>
                 <div class="bg-gray-800/50 rounded-lg p-3">
                   <span class="text-xs text-gray-500 block mb-1">URL final</span>
-                  <span class="text-brand-400 font-mono text-xs" x-text="slug ? deployConfig.github_user + '.github.io/' + slug : '—'"></span>
+                  <span class="text-brand-400 font-mono text-xs" x-text="slug ? location.origin + '/site/' + slug : '—'"></span>
                 </div>
-                <template x-if="!deployConfig.github_pat">
-                  <div class="bg-yellow-900/30 border border-yellow-700/50 rounded-lg p-3">
-                    <p class="text-xs text-yellow-300">Configure GitHub PAT na aba <button @click="tab='apis'" class="underline font-bold">Config Deploy</button>.</p>
-                  </div>
-                </template>
               </div>
             </div>
           </div>
@@ -394,7 +384,7 @@
               <h4 class="font-bold text-sm truncate text-white" x-text="s.razao_social || s.slug"></h4>
               <span class="text-xs text-gray-500 font-mono" x-text="s.slug"></span>
             </div>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-900/40 text-brand-300 shrink-0">Render</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-900/40 text-green-300 shrink-0">Online</span>
           </div>
           <div class="flex items-center gap-2 mb-3">
             <a :href="s.url" target="_blank" class="text-sm text-blue-400 hover:underline flex items-center gap-1 truncate" x-show="s.url">
@@ -1234,7 +1224,7 @@ function domainManager() {
       this.msg = null
       const digits = (this.cnpj || '').replace(/\D/g, '')
       if (digits.length !== 14) { this.msg = { ok: false, text: 'Busque um CNPJ primeiro.' }; return }
-      if (!this.deployConfig.github_pat) { this.msg = { ok: false, text: 'Configure GitHub PAT na aba Config Deploy.' }; return }
+      if (!this.slug) { this.msg = { ok: false, text: 'Busque um CNPJ primeiro.' }; return }
       this.busy = 'publish'
       try {
         const r = await fetch('/api/sites/publish', {
