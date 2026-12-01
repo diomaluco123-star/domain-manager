@@ -343,7 +343,7 @@ async def render_create_site(name: str, repo_url: str) -> dict:
                 "type": "static_site", "name": name, "ownerId": acct["owner"],
                 "repo": repo_url, "branch": "main", "autoDeploy": "yes",
                 "serviceDetails": {
-                    "buildCommand": "",
+                    "buildCommand": "echo 'Static site ready'",
                     "publishPath": ".",
                 },
             })
