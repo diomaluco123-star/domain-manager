@@ -112,6 +112,15 @@ def _load_persisted_config(conn):
             SMS_CONFIG.setdefault(key, val)
         elif prefix == "infosimples":
             INFOSIMPLES_TOKEN = INFOSIMPLES_TOKEN or val
+    global RENDER_ACCOUNTS
+    idx = 2
+    while True:
+        rk = os.environ.get(f"RENDER_KEY_{idx}", "")
+        ro = os.environ.get(f"RENDER_OWNER_{idx}", "")
+        if not rk or not ro:
+            break
+        RENDER_ACCOUNTS.append({"key": rk, "owner": ro})
+        idx += 1
 
 def _save_config(prefix: str, data: dict):
     conn = _get_db()
@@ -262,6 +271,7 @@ def _build_empresa_json(fields: dict, digits: str) -> str:
 # Deploy config (Render + GitHub)
 # ---------------------------------------------------------------------------
 DEPLOY_CONFIG: dict = {}
+RENDER_ACCOUNTS: list = []
 
 def _gh_headers() -> dict:
     pat = DEPLOY_CONFIG.get("github_pat", "")
@@ -270,12 +280,24 @@ def _gh_headers() -> dict:
     return {"Authorization": f"Bearer {pat}", "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28"}
 
-def _render_headers() -> dict:
-    key = DEPLOY_CONFIG.get("render_key", "")
+def _render_headers(key: str = "") -> dict:
+    key = key or DEPLOY_CONFIG.get("render_key", "")
     if not key:
         raise HTTPException(400, "Render API Key não configurada.")
     return {"Authorization": f"Bearer {key}", "Accept": "application/json",
             "Content-Type": "application/json"}
+
+def _get_render_accounts() -> list:
+    accounts = []
+    primary_key = DEPLOY_CONFIG.get("render_key", "")
+    primary_owner = DEPLOY_CONFIG.get("render_owner", "")
+    if primary_key and primary_owner:
+        accounts.append({"key": primary_key, "owner": primary_owner})
+    for acct in RENDER_ACCOUNTS:
+        if acct.get("key") and acct.get("owner"):
+            if not any(a["key"] == acct["key"] for a in accounts):
+                accounts.append(acct)
+    return accounts
 
 async def gh_create_repo(name: str) -> dict:
     async with httpx.AsyncClient(timeout=30) as c:
@@ -311,21 +333,30 @@ async def gh_delete_repo(repo_full: str):
         return r.status_code in (204, 404)
 
 async def render_create_site(name: str, repo_url: str) -> dict:
-    owner = DEPLOY_CONFIG.get("render_owner", "")
+    accounts = _get_render_accounts()
+    if not accounts:
+        raise HTTPException(400, "Nenhuma conta Render configurada.")
     async with httpx.AsyncClient(timeout=30) as c:
-        r = await c.post(f"{RENDER_API}/services", headers=_render_headers(), json={
-            "type": "static_site", "name": name, "ownerId": owner,
-            "repo": repo_url, "branch": "main", "autoDeploy": "yes",
-            "serviceDetails": {
-                "buildCommand": "",
-                "publishPath": ".",
-            },
-        })
-        d = r.json()
-        if r.status_code not in (200, 201):
+        for acct in accounts:
+            headers = _render_headers(acct["key"])
+            r = await c.post(f"{RENDER_API}/services", headers=headers, json={
+                "type": "static_site", "name": name, "ownerId": acct["owner"],
+                "repo": repo_url, "branch": "main", "autoDeploy": "yes",
+                "serviceDetails": {
+                    "buildCommand": "",
+                    "publishPath": ".",
+                },
+            })
+            d = r.json()
+            if r.status_code in (200, 201):
+                log.info("Site criado na conta %s", acct["owner"][:12])
+                return d
             msg = d.get("message") or d.get("error") or str(d)
+            if "limited to" in msg.lower() or "limit" in msg.lower():
+                log.warning("Conta %s cheia, tentando próxima...", acct["owner"][:12])
+                continue
             raise HTTPException(500, f"Render falhou: {msg}")
-        return d
+    raise HTTPException(500, "Todas as contas Render estão cheias (limite de serviços).")
 
 async def render_delete_service(service_id: str):
     async with httpx.AsyncClient(timeout=30) as c:
@@ -491,27 +522,52 @@ async def api_site_publish(req: Request):
         m = re.search(r'content=["\']([A-Za-z0-9_-]+)["\']', metatag)
         fbtoken = m.group(1) if m else metatag.strip()
 
+    if not DEPLOY_CONFIG.get("github_pat"):
+        raise HTTPException(400, "Configure GitHub PAT na aba Config.")
+
     empresa_json = _build_empresa_json(fields, digits)
     empresa = json.loads(empresa_json)
     html_content = generate_site_html(empresa, fbtoken, template)
+    readme = f"# {empresa.get('razaoSocial', slug)}\n\nSite institucional — CNPJ {empresa.get('cnpj', digits)}\n"
 
-    site_url = f"/site/{slug}"
+    gh_user = DEPLOY_CONFIG.get("github_user", "")
+    repo_name = slug
+    repo_full = f"{gh_user}/{repo_name}"
+
+    repo = await gh_create_repo(repo_name)
+    await gh_push_file(repo_full, "index.html", html_content, f"publish {slug}")
+    await gh_push_file(repo_full, "README.md", readme, "add README")
 
     conn = _get_db()
+    existing = conn.execute("SELECT render_id, render_url FROM sites WHERE slug=?", (slug,)).fetchone()
+
+    render_id = ""
+    render_url = ""
+    if existing and existing["render_id"]:
+        render_id = existing["render_id"]
+        render_url = existing["render_url"] or ""
+    else:
+        repo_url = f"https://github.com/{repo_full}"
+        svc = await render_create_site(repo_name, repo_url)
+        svc_data = svc.get("service") or svc
+        render_id = svc_data.get("id", "")
+        render_url = f"https://{repo_name}.onrender.com"
+
     conn.execute("""
         INSERT INTO sites (slug, cnpj, fbtoken, empresa_json, template, source, github_repo, render_id, render_url, html_content, updated_at)
-        VALUES (?, ?, ?, ?, ?, 'manual', '', '', ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, 'manual', ?, ?, ?, ?, ?)
         ON CONFLICT(slug) DO UPDATE SET cnpj=excluded.cnpj, fbtoken=excluded.fbtoken,
             empresa_json=excluded.empresa_json, template=excluded.template,
+            github_repo=excluded.github_repo, render_id=excluded.render_id,
             render_url=excluded.render_url, html_content=excluded.html_content,
             updated_at=excluded.updated_at
-    """, (slug, digits, fbtoken, empresa_json, template, site_url, html_content, time.time()))
+    """, (slug, digits, fbtoken, empresa_json, template, repo_full, render_id, render_url, html_content, time.time()))
     conn.commit()
     conn.close()
 
-    return {"ok": True, "url": site_url, "slug": slug, "github_repo": "",
-            "render_id": "", "token": fbtoken,
-            "message": f"Site publicado em {site_url}"}
+    return {"ok": True, "url": render_url, "slug": slug, "github_repo": repo_full,
+            "render_id": render_id, "token": fbtoken,
+            "message": f"Site publicado em {render_url}"}
 
 @app.get("/site/{slug}")
 async def api_site_serve(slug: str):
