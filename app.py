@@ -484,8 +484,8 @@ async def api_site_publish(req: Request):
         m = re.search(r'content=["\']([A-Za-z0-9_-]+)["\']', metatag)
         fbtoken = m.group(1) if m else metatag.strip()
 
-    if not DEPLOY_CONFIG.get("github_pat") or not DEPLOY_CONFIG.get("render_key"):
-        raise HTTPException(400, "Configure GitHub PAT e Render API Key na aba Config.")
+    if not DEPLOY_CONFIG.get("github_pat"):
+        raise HTTPException(400, "Configure GitHub PAT na aba Config.")
 
     empresa_json = _build_empresa_json(fields, digits)
     empresa = json.loads(empresa_json)
@@ -502,27 +502,21 @@ async def api_site_publish(req: Request):
     await gh_push_file(repo_full, "index.html", html_content, f"publish {slug}")
     await gh_push_file(repo_full, "README.md", readme, "add README")
 
+    pages_url = f"https://{gh_user}.github.io/{repo_name}/"
+    async with httpx.AsyncClient(timeout=30) as c:
+        r = await c.get(f"{GITHUB_API}/repos/{repo_full}/pages", headers=_gh_headers())
+        if r.status_code == 404:
+            r2 = await c.post(f"{GITHUB_API}/repos/{repo_full}/pages", headers=_gh_headers(),
+                              json={"source": {"branch": "main", "path": "/"}})
+            if r2.status_code in (200, 201):
+                pages_url = r2.json().get("html_url", pages_url)
+                log.info("GitHub Pages ativado: %s", pages_url)
+            else:
+                log.warning("GitHub Pages falhou: %s %s", r2.status_code, r2.text)
+        else:
+            pages_url = r.json().get("html_url", pages_url)
+
     conn = _get_db()
-    existing = conn.execute("SELECT render_id, render_url FROM sites WHERE slug=?", (slug,)).fetchone()
-
-    render_id = ""
-    render_url = ""
-    if existing and existing["render_id"]:
-        render_id = existing["render_id"]
-        render_url = existing["render_url"] or ""
-        log.info("Render service já existe: %s", render_id)
-    else:
-        repo_url = f"https://github.com/{repo_full}"
-        try:
-            svc = await render_create_site(repo_name, repo_url)
-        except HTTPException:
-            await gh_delete_repo(repo_full)
-            raise
-        svc_data = svc.get("service") or svc
-        render_id = svc_data.get("id", "")
-        render_url = f"https://{repo_name}.onrender.com"
-        log.info("Render service criado: %s → %s", render_id, render_url)
-
     conn.execute("""
         INSERT INTO sites (slug, cnpj, fbtoken, empresa_json, template, source, github_repo, render_id, render_url, updated_at)
         VALUES (?, ?, ?, ?, ?, 'manual', ?, ?, ?, ?)
@@ -530,13 +524,13 @@ async def api_site_publish(req: Request):
             empresa_json=excluded.empresa_json, template=excluded.template,
             github_repo=excluded.github_repo, render_id=excluded.render_id,
             render_url=excluded.render_url, updated_at=excluded.updated_at
-    """, (slug, digits, fbtoken, empresa_json, template, repo_full, render_id, render_url, time.time()))
+    """, (slug, digits, fbtoken, empresa_json, template, repo_full, "", pages_url, time.time()))
     conn.commit()
     conn.close()
 
-    return {"ok": True, "url": render_url, "slug": slug, "github_repo": repo_full,
-            "render_id": render_id, "token": fbtoken,
-            "message": f"Site publicado em {render_url}"}
+    return {"ok": True, "url": pages_url, "slug": slug, "github_repo": repo_full,
+            "render_id": "", "token": fbtoken,
+            "message": f"Site publicado em {pages_url}"}
 
 @app.get("/api/sites/{slug}")
 async def api_site_detail(slug: str):
