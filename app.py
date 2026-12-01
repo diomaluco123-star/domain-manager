@@ -67,7 +67,33 @@ def _init_db():
             render_url   TEXT DEFAULT '',
             updated_at   REAL DEFAULT (unixepoch())
         );
+        CREATE TABLE IF NOT EXISTS config (
+            key   TEXT PRIMARY KEY,
+            value TEXT DEFAULT ''
+        );
     """)
+    _load_persisted_config(conn)
+    conn.close()
+
+def _load_persisted_config(conn):
+    global DEPLOY_CONFIG, SMS_CONFIG, INFOSIMPLES_TOKEN
+    rows = conn.execute("SELECT key, value FROM config").fetchall()
+    for r in rows:
+        k, v = r["key"], r["value"]
+        if k.startswith("deploy."):
+            DEPLOY_CONFIG[k.replace("deploy.", "")] = v
+        elif k.startswith("sms."):
+            SMS_CONFIG[k.replace("sms.", "")] = v
+        elif k == "infosimples.token":
+            INFOSIMPLES_TOKEN = v
+
+def _save_config(prefix: str, data: dict):
+    conn = _get_db()
+    for k, v in data.items():
+        if v:
+            conn.execute("INSERT INTO config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=?",
+                         (f"{prefix}.{k}", str(v), str(v)))
+    conn.commit()
     conn.close()
 
 # ---------------------------------------------------------------------------
@@ -307,6 +333,7 @@ async def api_deploy_config_set(req: Request):
     global DEPLOY_CONFIG
     body = await req.json()
     DEPLOY_CONFIG.update(body)
+    _save_config("deploy", body)
     return {"ok": True}
 
 @app.get("/api/deploy/config")
@@ -676,6 +703,7 @@ async def api_infosimples_set_token(req: Request):
     global INFOSIMPLES_TOKEN
     body = await req.json()
     INFOSIMPLES_TOKEN = (body.get("token") or "").strip()
+    _save_config("infosimples", {"token": INFOSIMPLES_TOKEN})
     return {"ok": True, "configured": bool(INFOSIMPLES_TOKEN)}
 
 @app.get("/api/infosimples/token")
@@ -742,6 +770,7 @@ async def api_sms_config(req: Request):
     global SMS_CONFIG
     body = await req.json()
     SMS_CONFIG.update(body)
+    _save_config("sms", body)
     return {"ok": True}
 
 @app.get("/api/sms/config")
