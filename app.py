@@ -134,10 +134,50 @@ def _save_config(prefix: str, data: dict):
 # ---------------------------------------------------------------------------
 # CNPJ Lookup
 # ---------------------------------------------------------------------------
+async def _suplementar_endereco_fields(result: dict, digits: str):
+    """Se o resultado nao tem logradouro, busca em CNPJA/ReceitaWS."""
+    ni = "Não informado"
+    if result.get("logradouro") and result["logradouro"] != ni:
+        return
+    headers = {"accept": "application/json", "user-agent": "Mozilla/5.0"}
+    async with httpx.AsyncClient(timeout=15.0) as c:
+        try:
+            r = await c.get(f"https://open.cnpja.com/office/{digits}", headers=headers)
+            if r.status_code == 200:
+                addr = (r.json().get("address") or {})
+                if addr.get("street"):
+                    result["logradouro"] = addr["street"]
+                    result["numero"] = addr.get("number") or "S/N"
+                    result["complemento"] = addr.get("details") or ""
+                    result["bairro"] = addr.get("district") or result.get("bairro", ni)
+                    result["cidade"] = addr.get("city") or result.get("cidade", ni)
+                    result["uf"] = addr.get("state") or result.get("uf", ni)
+                    result["cep"] = addr.get("zip") or result.get("cep", ni)
+                    return
+        except Exception:
+            pass
+        try:
+            r = await c.get(f"https://www.receitaws.com.br/v1/cnpj/{digits}", headers=headers)
+            if r.status_code == 200:
+                d = r.json()
+                if d.get("logradouro"):
+                    result["logradouro"] = d["logradouro"]
+                    result["numero"] = d.get("numero") or "S/N"
+                    result["complemento"] = d.get("complemento") or ""
+                    result["bairro"] = d.get("bairro") or result.get("bairro", ni)
+                    result["cidade"] = d.get("municipio") or result.get("cidade", ni)
+                    result["uf"] = d.get("uf") or result.get("uf", ni)
+                    result["cep"] = d.get("cep") or result.get("cep", ni)
+                    return
+        except Exception:
+            pass
+
+
 async def fetch_cnpj(digits: str) -> dict:
     """Busca CNPJ em BrasilAPI → CNPJA → ReceitaWS (fallback chain)."""
     headers = {"accept": "application/json", "user-agent": "Mozilla/5.0"}
     ni = "Não informado"
+    result = None
 
     async with httpx.AsyncClient(timeout=15.0) as c:
         # BrasilAPI
@@ -150,7 +190,7 @@ async def fetch_cnpj(digits: str) -> dict:
                 cnae = ""
                 if d.get("cnae_fiscal") and d.get("cnae_fiscal_descricao"):
                     cnae = f"{d['cnae_fiscal']} - {d['cnae_fiscal_descricao']}"
-                return {
+                result = {
                     "razao_social": d.get("razao_social") or ni,
                     "nome_fantasia": d.get("nome_fantasia") or ni,
                     "situacao": d.get("descricao_situacao_cadastral") or ni,
@@ -172,72 +212,78 @@ async def fetch_cnpj(digits: str) -> dict:
         except Exception:
             pass
 
-        # CNPJA
-        try:
-            r = await c.get(f"https://open.cnpja.com/office/{digits}", headers=headers)
-            if r.status_code == 200:
-                d = r.json()
-                addr = d.get("address") or {}
-                comp = d.get("company") or {}
-                phones = d.get("phones") or []
-                emails = d.get("emails") or []
-                tel = f"{phones[0].get('area','')}{phones[0].get('number','')}" if phones else ""
-                email = emails[0].get("address", ni) if emails else ni
-                ma = d.get("mainActivity") or {}
-                cnae = f"{ma.get('id','')} - {ma.get('text','')}" if ma.get("text") else ni
-                return {
-                    "razao_social": comp.get("name") or ni,
-                    "nome_fantasia": d.get("alias") or ni,
-                    "situacao": (d.get("status") or {}).get("text") or ni,
-                    "abertura": d.get("founded") or ni,
-                    "natureza_juridica": (comp.get("nature") or {}).get("text") or ni,
-                    "porte": (comp.get("size") or {}).get("text") or ni,
-                    "capital_social": str(comp.get("equity") or ni),
-                    "cnae_principal": cnae,
-                    "logradouro": addr.get("street") or ni,
-                    "numero": addr.get("number") or "S/N",
-                    "complemento": addr.get("details") or "",
-                    "bairro": addr.get("district") or ni,
-                    "cidade": addr.get("city") or ni,
-                    "uf": addr.get("state") or ni,
-                    "cep": addr.get("zip") or ni,
-                    "telefone": tel,
-                    "email": email,
-                }
-        except Exception:
-            pass
-
-        # ReceitaWS
-        try:
-            r = await c.get(f"https://www.receitaws.com.br/v1/cnpj/{digits}", headers=headers)
-            if r.status_code == 200:
-                d = r.json()
-                if d.get("status") == "OK" or d.get("razao_social"):
-                    pa = (d.get("atividade_principal") or [{}])[0] if d.get("atividade_principal") else {}
-                    cnae = f"{pa.get('code','')} - {pa.get('text','')}" if pa.get("text") else ni
-                    return {
-                        "razao_social": d.get("nome") or ni,
-                        "nome_fantasia": d.get("fantasia") or ni,
-                        "situacao": d.get("situacao") or ni,
-                        "abertura": d.get("abertura") or ni,
-                        "natureza_juridica": d.get("natureza_juridica") or ni,
-                        "porte": d.get("porte") or ni,
-                        "capital_social": str(d.get("capital_social") or ni),
+        if not result:
+            # CNPJA
+            try:
+                r = await c.get(f"https://open.cnpja.com/office/{digits}", headers=headers)
+                if r.status_code == 200:
+                    d = r.json()
+                    addr = d.get("address") or {}
+                    comp = d.get("company") or {}
+                    phones = d.get("phones") or []
+                    emails = d.get("emails") or []
+                    tel = f"{phones[0].get('area','')}{phones[0].get('number','')}" if phones else ""
+                    email = emails[0].get("address", ni) if emails else ni
+                    ma = d.get("mainActivity") or {}
+                    cnae = f"{ma.get('id','')} - {ma.get('text','')}" if ma.get("text") else ni
+                    result = {
+                        "razao_social": comp.get("name") or ni,
+                        "nome_fantasia": d.get("alias") or ni,
+                        "situacao": (d.get("status") or {}).get("text") or ni,
+                        "abertura": d.get("founded") or ni,
+                        "natureza_juridica": (comp.get("nature") or {}).get("text") or ni,
+                        "porte": (comp.get("size") or {}).get("text") or ni,
+                        "capital_social": str(comp.get("equity") or ni),
                         "cnae_principal": cnae,
-                        "logradouro": d.get("logradouro") or ni,
-                        "numero": d.get("numero") or "S/N",
-                        "complemento": d.get("complemento") or "",
-                        "bairro": d.get("bairro") or ni,
-                        "cidade": d.get("municipio") or ni,
-                        "uf": d.get("uf") or ni,
-                        "cep": d.get("cep") or ni,
-                        "telefone": d.get("telefone") or "",
-                        "email": d.get("email") or ni,
+                        "logradouro": addr.get("street") or ni,
+                        "numero": addr.get("number") or "S/N",
+                        "complemento": addr.get("details") or "",
+                        "bairro": addr.get("district") or ni,
+                        "cidade": addr.get("city") or ni,
+                        "uf": addr.get("state") or ni,
+                        "cep": addr.get("zip") or ni,
+                        "telefone": tel,
+                        "email": email,
                     }
-        except Exception:
-            pass
+            except Exception:
+                pass
 
-    raise HTTPException(status_code=502, detail="Nenhum provedor de CNPJ respondeu.")
+        if not result:
+            # ReceitaWS
+            try:
+                r = await c.get(f"https://www.receitaws.com.br/v1/cnpj/{digits}", headers=headers)
+                if r.status_code == 200:
+                    d = r.json()
+                    if d.get("status") == "OK" or d.get("razao_social"):
+                        pa = (d.get("atividade_principal") or [{}])[0] if d.get("atividade_principal") else {}
+                        cnae = f"{pa.get('code','')} - {pa.get('text','')}" if pa.get("text") else ni
+                        result = {
+                            "razao_social": d.get("nome") or ni,
+                            "nome_fantasia": d.get("fantasia") or ni,
+                            "situacao": d.get("situacao") or ni,
+                            "abertura": d.get("abertura") or ni,
+                            "natureza_juridica": d.get("natureza_juridica") or ni,
+                            "porte": d.get("porte") or ni,
+                            "capital_social": str(d.get("capital_social") or ni),
+                            "cnae_principal": cnae,
+                            "logradouro": d.get("logradouro") or ni,
+                            "numero": d.get("numero") or "S/N",
+                            "complemento": d.get("complemento") or "",
+                            "bairro": d.get("bairro") or ni,
+                            "cidade": d.get("municipio") or ni,
+                            "uf": d.get("uf") or ni,
+                            "cep": d.get("cep") or ni,
+                            "telefone": d.get("telefone") or "",
+                            "email": d.get("email") or ni,
+                        }
+            except Exception:
+                pass
+
+    if not result:
+        raise HTTPException(status_code=502, detail="Nenhum provedor de CNPJ respondeu.")
+
+    await _suplementar_endereco_fields(result, digits)
+    return result
 
 
 def slugify(text: str) -> str:
