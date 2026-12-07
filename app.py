@@ -416,12 +416,102 @@ async def render_create_site(name: str, repo_url: str) -> dict:
                 log.warning("Conta %s cheia, tentando próxima...", acct["owner"][:12])
                 continue
             raise HTTPException(500, f"Render falhou: {msg}")
-    raise HTTPException(500, "Todas as contas Render estão cheias (limite de serviços).")
+    freed_acct = await _find_and_delete_oldest_site()
+    if not freed_acct:
+        raise HTTPException(500, "Todas as contas Render estão cheias e não foi possível liberar espaço.")
+    headers = _render_headers(freed_acct["key"])
+    async with httpx.AsyncClient(timeout=30) as c:
+        r = await c.post(f"{RENDER_API}/services", headers=headers, json={
+            "type": "static_site", "name": name, "ownerId": freed_acct["owner"],
+            "repo": repo_url, "branch": "main", "autoDeploy": "yes",
+            "serviceDetails": {
+                "buildCommand": "echo 'Static site ready'",
+                "publishPath": ".",
+            },
+        })
+        d = r.json()
+        if r.status_code in (200, 201):
+            log.info("Site criado na conta %s após liberar espaço", freed_acct["owner"][:12])
+            return d
+        msg = d.get("message") or d.get("error") or str(d)
+        raise HTTPException(500, f"Render falhou após liberar espaço: {msg}")
 
 async def render_delete_service(service_id: str):
+    accounts = _get_render_accounts()
     async with httpx.AsyncClient(timeout=30) as c:
-        r = await c.delete(f"{RENDER_API}/services/{service_id}", headers=_render_headers())
-        return r.status_code in (200, 204, 404)
+        for acct in accounts:
+            headers = _render_headers(acct["key"])
+            r = await c.delete(f"{RENDER_API}/services/{service_id}", headers=headers)
+            if r.status_code in (200, 204):
+                log.info("Service %s deleted via account %s", service_id, acct["owner"][:12])
+                return True
+            if r.status_code == 404:
+                continue
+        return True
+
+DOMAIN_MANAGER_SERVICE_ID = "srv-dc78c5p5efls73fj7mjg"
+
+async def _find_and_delete_oldest_site():
+    """When all accounts are full, find the oldest static site, delete it (Render + GitHub), and return the freed account."""
+    accounts = _get_render_accounts()
+    oldest_svc = None
+    oldest_acct = None
+    oldest_time = None
+
+    async with httpx.AsyncClient(timeout=30) as c:
+        for acct in accounts:
+            headers = _render_headers(acct["key"])
+            cursor = ""
+            while True:
+                url = f"{RENDER_API}/services?type=static_site&limit=100"
+                if cursor:
+                    url += f"&cursor={cursor}"
+                r = await c.get(url, headers=headers)
+                if r.status_code != 200:
+                    break
+                items = r.json()
+                if not items:
+                    break
+                for item in items:
+                    svc = item.get("service") or item
+                    svc_id = svc.get("id", "")
+                    if svc_id == DOMAIN_MANAGER_SERVICE_ID:
+                        continue
+                    created = svc.get("createdAt", "")
+                    if oldest_time is None or created < oldest_time:
+                        oldest_time = created
+                        oldest_svc = svc
+                        oldest_acct = acct
+                if len(items) < 100:
+                    break
+                last = items[-1]
+                cursor_svc = last.get("service") or last
+                cursor = cursor_svc.get("cursor") or cursor_svc.get("id", "")
+                if not cursor:
+                    break
+
+    if not oldest_svc:
+        return None
+
+    svc_id = oldest_svc.get("id", "")
+    svc_name = oldest_svc.get("name", "")
+    log.info("Deleting oldest service: %s (%s) created %s", svc_name, svc_id, oldest_time)
+
+    headers = _render_headers(oldest_acct["key"])
+    async with httpx.AsyncClient(timeout=30) as c:
+        await c.delete(f"{RENDER_API}/services/{svc_id}", headers=headers)
+
+    github_user = DEPLOY_CONFIG.get("github_user", "")
+    if github_user and svc_name:
+        await gh_delete_repo(f"{github_user}/{svc_name}")
+
+    conn = _get_db()
+    conn.execute("DELETE FROM sites WHERE render_id = ?", (svc_id,))
+    conn.commit()
+    conn.close()
+
+    log.info("Oldest site deleted, freed slot on account %s", oldest_acct["owner"][:12])
+    return oldest_acct
 
 # ---------------------------------------------------------------------------
 # FastAPI
