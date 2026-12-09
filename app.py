@@ -723,9 +723,60 @@ async def api_site_publish(req: Request):
     conn.commit()
     conn.close()
 
+    if render_url and render_id:
+        asyncio.create_task(_wait_deploy_and_scrape(render_id, render_url, fbtoken))
+
     return {"ok": True, "url": render_url, "slug": slug, "github_repo": repo_full,
             "render_id": render_id, "token": fbtoken,
             "message": f"Site publicado em {render_url}"}
+
+async def _wait_deploy_and_scrape(render_id: str, render_url: str, fbtoken: str):
+    """Wait for Render deploy to go live, then force Facebook to re-scrape the URL."""
+    accounts = _get_render_accounts()
+    try:
+        for attempt in range(30):
+            await asyncio.sleep(10)
+            async with httpx.AsyncClient(timeout=15) as c:
+                for acct in accounts:
+                    headers = _render_headers(acct["key"])
+                    r = await c.get(f"{RENDER_API}/services/{render_id}/deploys?limit=1", headers=headers)
+                    if r.status_code == 200:
+                        deploys = r.json()
+                        if deploys:
+                            d = deploys[0].get("deploy") or deploys[0]
+                            status = d.get("status", "")
+                            if status == "live":
+                                log.info("Deploy %s is live, triggering Facebook scrape for %s", render_id, render_url)
+                                await _facebook_scrape(render_url)
+                                return
+                            if status in ("deactivated", "build_failed", "canceled"):
+                                log.warning("Deploy %s ended with status %s", render_id, status)
+                                return
+                        break
+        log.warning("Deploy %s did not go live within 5 min", render_id)
+    except Exception as e:
+        log.warning("Error waiting for deploy: %s", e)
+
+async def _facebook_scrape(url: str):
+    """Force Facebook to re-scrape a URL to pick up meta tags immediately."""
+    try:
+        async with httpx.AsyncClient(timeout=15) as c:
+            r = await c.post("https://graph.facebook.com/", params={"id": url, "scrape": "true"})
+            log.info("Facebook scrape for %s: %s", url, r.status_code)
+            return r.status_code == 200
+    except Exception as e:
+        log.warning("Facebook scrape failed for %s: %s", url, e)
+        return False
+
+@app.post("/api/sites/scrape")
+async def api_site_scrape(req: Request):
+    """Manually trigger Facebook to re-scrape a site URL."""
+    body = await req.json()
+    url = body.get("url", "")
+    if not url:
+        raise HTTPException(400, "URL obrigatória.")
+    ok = await _facebook_scrape(url)
+    return {"ok": ok, "url": url}
 
 @app.get("/site/{slug}")
 async def api_site_serve(slug: str):
